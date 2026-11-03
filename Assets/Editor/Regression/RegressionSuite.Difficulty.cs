@@ -112,10 +112,10 @@ namespace DropletFarm.EditorTools
                     mp.rentMultiplier = 1f;
 
                     // ---- 稀有度价格（商店售价 1000 基准）----
-                    v.Eq(mp.GetShopPrice(1000, Rarity.Green), 1000, $"{label} 绿色售价");
-                    v.Eq(mp.GetShopPrice(1000, Rarity.Blue), Mathf.CeilToInt(1000 * settings.bluePriceMultiplier),
+                    v.Eq(mp.Shop.GetShopPrice(1000, Rarity.Green), 1000, $"{label} 绿色售价");
+                    v.Eq(mp.Shop.GetShopPrice(1000, Rarity.Blue), Mathf.CeilToInt(1000 * settings.bluePriceMultiplier),
                         $"{label} 蓝色售价");
-                    v.Eq(mp.GetShopPrice(1000, Rarity.Golden), Mathf.CeilToInt(1000 * settings.goldenPriceMultiplier),
+                    v.Eq(mp.Shop.GetShopPrice(1000, Rarity.Golden), Mathf.CeilToInt(1000 * settings.goldenPriceMultiplier),
                         $"{label} 金色售价");
 
                     // ---- 稀有度权重 ----

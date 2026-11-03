@@ -218,7 +218,7 @@ public class PlantUICotroller : MonoBehaviour,
         //除草剂模式：玩家是**主动清除**这株植物，不该受「今日成熟次数已用完」限制。
         //否则成熟次数打满的植物按钮点不动，而且没有任何提示，玩家还会卡在除草剂选择模式里出不来。
         //（吞金蔓/神秘草/碎金花这类成长值=1 的植物最容易撞到这个上限）
-        if (mp != null && mp.isHerbicideTime)
+        if (mp != null && mp.Shop.isHerbicideTime)
         {
             PlantButton.interactable = true;
         }
@@ -228,7 +228,7 @@ public class PlantUICotroller : MonoBehaviour,
         }
         else
         {
-            PlantButton.interactable = mp == null || !mp.isLooking;
+            PlantButton.interactable = mp == null || !mp.Shop.isLooking;
         }
 
         //刚好用掉最后一个成熟名额时，提示框还开着 —— 立刻把「已达到每日成熟上限」红字补上，
@@ -318,7 +318,7 @@ public class PlantUICotroller : MonoBehaviour,
         //正在长按浇水：普通点击浇水一概禁用（用户要求）
         if (mp != null && mp.IsAutoWatering) return;
 
-        if(!mp.isHerbicideTime)
+        if(!mp.Shop.isHerbicideTime)
         {
             //浇水入口统一走 MainPlaying.WaterPlantAsPlayer，和一键浇水保持完全一致
             mp.WaterPlantAsPlayer(plant);
@@ -326,9 +326,9 @@ public class PlantUICotroller : MonoBehaviour,
         else
         {
             //真正铲除时才扣除草剂；没有库存就取消选择，避免「白嫖铲除」
-            if (!mp.ConsumeHerbicide()) return;
+            if (!mp.Shop.ConsumeHerbicide()) return;
 
-            mp.isHerbicideTime = false;
+            mp.Shop.isHerbicideTime = false;
 
             //被挡下（塑料植物免死 / 旁边的叶子伞替死）：**不退还除草剂**，用掉了就是用掉了
             if (!mp.RemovePlant(plant))

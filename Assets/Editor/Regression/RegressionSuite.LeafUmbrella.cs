@@ -213,11 +213,11 @@ namespace DropletFarm.EditorTools
             RegressionHarness.ResetArena();
             grass = RegressionHarness.Spawn(PlantType.TallGrass, 1, 0);
             RegressionHarness.Spawn(PlantType.LeafUmbrella, 0, 0);
-            mp.herbicideCount = 1;
-            v.Check(mp.ConsumeHerbicide(), "除草剂：Consume 应成功");
+            mp.Shop.herbicideCount = 1;
+            v.Check(mp.Shop.ConsumeHerbicide(), "除草剂：Consume 应成功");
             removed = mp.RemovePlant(grass);
             v.Eq(removed, false, "除草剂：被挡下应返回 false");
-            v.Eq(mp.herbicideCount, 0, "除草剂：被挡下也不退还");
+            v.Eq(mp.Shop.herbicideCount, 0, "除草剂：被挡下也不退还");
 
             v.Note("10 项基础规则");
         }

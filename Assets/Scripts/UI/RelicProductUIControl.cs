@@ -81,7 +81,7 @@ public class RelicProductUIControl : MonoBehaviour, IPointerEnterHandler, IPoint
         }
 
         Name.text = relic.name;
-        Price.text = $"价格：{MainPlaying.Instance.GetShopPrice(relic.price, relic.rarity)}";
+            Price.text = $"价格：{MainPlaying.Instance.Shop.GetShopPrice(relic.price, relic.rarity)}";
         RelicButton.interactable = CanBuy();
 
         //外框颜色 = 稀有度颜色
@@ -106,7 +106,7 @@ public class RelicProductUIControl : MonoBehaviour, IPointerEnterHandler, IPoint
     private bool CanBuy()
     {
         var mp = MainPlaying.Instance;
-        if (mp.coin < mp.GetShopPrice(relic.price, relic.rarity)) return false;
+        if (mp.coin < mp.Shop.GetShopPrice(relic.price, relic.rarity)) return false;
         if (!mp.HasEmptyRelicSlot()) return false;
 
         //唯一遗物已经拥有一份了，不能再买
@@ -147,7 +147,7 @@ public class RelicProductUIControl : MonoBehaviour, IPointerEnterHandler, IPoint
         if (isSold || relic == null) return;
         if (!CanBuy()) return;
 
-        int price = mp.GetShopPrice(relic.price, relic.rarity);
+        int price = mp.Shop.GetShopPrice(relic.price, relic.rarity);
         mp.coin -= price;
 
         //对局报告：买遗物花费

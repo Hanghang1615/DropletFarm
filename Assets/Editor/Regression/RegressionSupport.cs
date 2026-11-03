@@ -192,13 +192,13 @@ namespace DropletFarm.EditorTools
 
             //4) 重置玩家状态
             mp.isGameOver = false;
-            mp.isLooking = false;
-            mp.isHerbicideTime = false;
-            mp.herbicideCount = 0;
+            mp.Shop.isLooking = false;
+            mp.Shop.isHerbicideTime = false;
+            mp.Shop.herbicideCount = 0;
             mp.dayCount = 1;
             mp.coin = coin;
             mp.waterCount = water;
-            mp.shopPriceMultiplier = 1f;
+            mp.Shop.shopPriceMultiplier = 1f;
             mp.rentMultiplier = 1f;
 
             mp.UpdateUIs();
@@ -512,7 +512,7 @@ namespace DropletFarm.EditorTools
 
                 //灾难池是「抽一个少一个」的，测试消耗掉必须还回去
                 DisasterManager.Instance.ResetDisasters();
-                mp.RefreshShopProducts();
+                mp.Shop.RefreshShopProducts();
                 mp.RefreshRelicProductOnNewDay();
             }
         }

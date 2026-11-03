@@ -20,8 +20,8 @@ public class PriceIncrease_Disaster : DisasterBase
 
     public override void Activate()
     {
-        //只改倍率，所有商店售价都由 MainPlaying.GetShopPrice 换算
-        mp.shopPriceMultiplier = 1f + PriceUpPercent / 100f;
+        //只改倍率，所有商店售价都由 MainPlaying.Shop.GetShopPrice 换算
+        mp.Shop.shopPriceMultiplier = 1f + PriceUpPercent / 100f;
 
         mp.eventAggregator.Subscribe<AfterOneDayStartEventArgs>(OnAfterDayStart);
 
@@ -39,7 +39,7 @@ public class PriceIncrease_Disaster : DisasterBase
 
     public override void End()
     {
-        mp.shopPriceMultiplier = 1f;
+        mp.Shop.shopPriceMultiplier = 1f;
 
         base.End();        //内部已调 UpdateUIs
     }

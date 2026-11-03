@@ -13,6 +13,12 @@ public class MainPlaying : MonoBehaviour
     /// </summary>
     public static MainPlaying Instance { get; private set; }
 
+    /// <summary>
+    /// 商店系统（商品上架 / 价格 / 除草剂 / 「买下待放置」状态 / 商店与 ESC 提示）<br/>
+    /// 逻辑实现全部在 <see cref="Mains.ShopSystem"/>，这里只保留场景序列化字段与按钮转调
+    /// </summary>
+    public ShopSystem Shop { get; private set; }
+
     public GameObject PlantPrefab;
     public GameObject FieldPrefab;
     public RectTransform PrefabParents;
@@ -264,6 +270,9 @@ public class MainPlaying : MonoBehaviour
             return;
         }
         Instance = this;
+
+        //商店系统：纯逻辑类，通过 this 读场景引用（不能自己持有 Inspector 字段）
+        Shop = new ShopSystem(this);
     }
 
     private void Start()
@@ -303,15 +312,8 @@ public class MainPlaying : MonoBehaviour
         coefficient = RentIntervalDays;
         waterCount = WaterPerDay;
 
-        refreshPrice = 2;
-        refreshTimes = 0;
-        isLooking = false;
-        herbicidePrice = 10;
-        herbicideCount = 0;
-        isHerbicideTime = false;
-        shopPriceMultiplier = 1f;
+        Shop.ResetForNewGame();
         rentMultiplier = 1f;
-        freeRefreshAvailable = false;
         isGameOver = false;
         endlessMode = false;
         pendingVictoryReport = false;
@@ -323,7 +325,7 @@ public class MainPlaying : MonoBehaviour
         GameStats.Reset();
 
         //清掉上一个对局可能残留的「待退款购买」记录
-        ClearPendingPurchase();
+        Shop.ClearPendingPurchase();
         TipsText.text = "";
 
         plants = new();
@@ -335,7 +337,7 @@ public class MainPlaying : MonoBehaviour
         cellGameObjects = new GameObject[size, size];
 
         currentDisasters.Clear();
-        shopLastSlotSoldOut = false;
+        Shop.shopLastSlotSoldOut = false;
         ResetDisasterTipFont();
 
         OverView.SetActive(false);
@@ -384,9 +386,9 @@ public class MainPlaying : MonoBehaviour
         }
 
         UpdateUIs();
-        CloseShopButtonOnClick();//关闭商店
-        RefreshShopProducts();//刷新商店
-        ResetFreeRefresh();//新开局也算新的一天，免费刷新可用
+        Shop.CloseShopButtonOnClick();//关闭商店
+        Shop.RefreshShopProducts();//刷新商店
+        Shop.ResetFreeRefresh();//新开局也算新的一天，免费刷新可用
         InitRelicSlots();//生成遗物格子
         RefreshRelicProductOnNewDay();//遗物商店上架遗物商品
     }
@@ -417,7 +419,7 @@ public class MainPlaying : MonoBehaviour
         eventAggregator.Publish(ref afterEvent);
 
         //新的一天：免费刷新（遗物）重新可用，每天都给一次
-        ResetFreeRefresh();
+        Shop.ResetFreeRefresh();
 
         //遗物商店不再每天上架，改成和植物一样在 OneDayEnd 的补货节点（每 2 天）刷新
     }
@@ -429,9 +431,9 @@ public class MainPlaying : MonoBehaviour
 
         if (dayCount % 2 == 0)
         {
-            refreshTimes = 0;
-            refreshPrice = 2 + dayCount/2;
-            RefreshShopProducts();
+            Shop.refreshTimes = 0;
+            Shop.refreshPrice = 2 + dayCount/2;
+            Shop.RefreshShopProducts();
             //遗物和植物一样：每 2 天补货时重新上架（2026-11-03 由「每天上架」改为此节奏）
             RefreshRelicProductOnNewDay();
             //免费刷新改成「每天一次」，在 OneDayStart 里重置，不再跟商店补货绑定
@@ -1281,7 +1283,7 @@ public class MainPlaying : MonoBehaviour
     {
         if (isGameOver) return false;
         if (autoWaterTarget != null) return false;
-        if (isLooking || isHerbicideTime) return false;
+        if (Shop.isLooking || Shop.isHerbicideTime) return false;
         if (target == null || target.UI == null) return false;
         if (waterCount <= 0) return false;
         if (target.ReachedDailyMatureLimit) return false;
@@ -1400,15 +1402,15 @@ public class MainPlaying : MonoBehaviour
         DayInfo.text = endlessMode ? $"第{dayCount}天（无尽）" : $"第{dayCount}天";
         CoinInfo.text = $"金币:{coin}¥";
         WaterInfo.text = $"水:{waterCount}";
-        buttons.SetActive(!isLooking && !isHerbicideTime);
-        UseHerbicideText.text = $"使用除草剂({herbicideCount})";
-        UseHerbicideButton.interactable = herbicideCount > 0;
+        buttons.SetActive(!Shop.isLooking && !Shop.isHerbicideTime);
+        UseHerbicideText.text = $"使用除草剂({Shop.herbicideCount})";
+        UseHerbicideButton.interactable = Shop.herbicideCount > 0;
 
         //顶部「按 ESC 取消」提示（买下植物待放置 / 使用除草剂待选择时才显示）
-        RefreshCancelTip();
+        Shop.RefreshCancelTip();
 
         //商店价格可能随金币/格子/灾难倍率/免费刷新变化，统一走 UpdateShopUI
-        UpdateShopUI();
+        Shop.UpdateShopUI();
 
         //灾难提示（支持同时多个灾难）
         RefreshDisasterTip();
@@ -1676,7 +1678,7 @@ public class MainPlaying : MonoBehaviour
 
         relicSlotCapacity = capacity;
         LayoutRelicSlots();
-        UpdateShopUI();
+        Shop.UpdateShopUI();
         return true;
     }
 
@@ -1719,7 +1721,7 @@ public class MainPlaying : MonoBehaviour
             //对局报告：「第x天 xx遗物被购买」
             GameStats.LogRelicBought(relic);
 
-            UpdateShopUI();
+            Shop.UpdateShopUI();
             return true;
         }
 
@@ -1813,7 +1815,7 @@ public class MainPlaying : MonoBehaviour
         TipsText.text = "";
 
         UpdateUIs();
-        UpdateShopUI();
+        Shop.UpdateShopUI();
     }
 
     /// <summary>
@@ -2034,7 +2036,9 @@ public class MainPlaying : MonoBehaviour
         UnityEngine.SceneManagement.SceneManager.LoadScene(GameSettings.MainMenuSceneName);
     }
 
-#region 商店系统
+    #region 商店系统（逻辑在 ShopSystem，这里只保留场景引用与按钮转调）
+
+    // ===== 以下 12 个字段是场景 Inspector 绑定，必须留在本组件上 =====
     [Header("===商店专用===")]
     public GameObject ShopView;
     public GameObject PlantProductPrefab;
@@ -2042,277 +2046,41 @@ public class MainPlaying : MonoBehaviour
 
     public Button RefresButton;
     public Text RefreshButtonText;
-    public int refreshPrice = 3;
-    public int refreshTimes = 0;
 
     /// <summary>
     /// 商店左上角的补货提示文本（可留空，运行时会自动创建）
     /// </summary>
     public Text ShopRefreshTipText;
 
-    /// <summary>
-    /// 商店价格倍率：1=正常，灾难「涨价」生效时为 1.25<br/>
-    /// 所有“商店售价”（植物/遗物/刷新/除草剂）都要经 GetShopPrice 换算，
-    /// 直接读 plant.price / relic.price 会滲到回收价等其它系统
-    /// </summary>
-    public float shopPriceMultiplier = 1f;
-
-    /// <summary>
-    /// 把基础价格换算成当前实际售价（向上取整）<br/>
-    /// 不限稀有度的版本（划线价、除草剂、刷新费用等）
-    /// </summary>
-    public int GetShopPrice(int basePrice)
-    {
-        if (basePrice <= 0) return basePrice;
-        return Mathf.CeilToInt(basePrice * shopPriceMultiplier);
-    }
-
-    /// <summary>
-    /// 把基础价格换算成当前实际售价（向上取整），额外乘上难度对该稀有度的价格加成
-    /// </summary>
-    public int GetShopPrice(int basePrice, Rarity rarity)
-    {
-        if (basePrice <= 0) return basePrice;
-        return Mathf.CeilToInt(basePrice * shopPriceMultiplier * GameSettings.PriceMultiplierFor(rarity));
-    }
-
-    /// <summary>
-    /// 免费刷新遗物给的免单：**每天**第一次刷新可用，用过一次就失效，第二天重新开始
-    /// </summary>
-    public bool freeRefreshAvailable;
-
-    /// <summary>
-    /// 当前点一次刷新按钮要花多少钱（免单可用时为0）
-    /// </summary>
-    public int CurrentRefreshPrice => (freeRefreshAvailable && IsRelicOwned(RelicType.FreeRefresh))
-        ? 0
-        : GetShopPrice(refreshPrice);
-
-    /// <summary>
-    /// 每天开始时调用：免费刷新重新可用
-    /// </summary>
-    public void ResetFreeRefresh()
-    {
-        freeRefreshAvailable = true;
-    }
-
     public Button UseHerbicideButton;
     public Text BuyHerbicideText;
     public Button BuyHerbicideButton;
     public Text UseHerbicideText;
-    public int herbicidePrice = 10;//除草剂价格
-    public int herbicideCount = 0;//除草剂数量
 
-    public List<PlantProductUIControl> PlantProductUIs = new();
-    public Plant shopTemPlant;
-    public bool isLooking = false;
-    public bool isHerbicideTime = false;
-
-    /// <summary>
-    /// 灾难「缺货」生效时为 true：商店**最后一个**植物商品格（最右）一直显示「已售出」<br/>
-    /// 注意：不会写进商品的 isSold，那个字段代表「真的被买走了」，混用会导致灾难结束后仍不能买。
-    /// </summary>
-    public bool shopLastSlotSoldOut = false;
-
-    /// <summary>
-    /// 某个商品格是否因为灾难「缺货」被锁成已售出
-    /// </summary>
-    public bool IsProductSlotSoldOut(int productIndex)
-    {
-        if (!shopLastSlotSoldOut) return false;
-        if (PlantProductUIs == null || PlantProductUIs.Count == 0) return false;
-
-        //最后一个格子
-        return productIndex == PlantProductUIs.Count - 1;
-    }
-
+    /// <summary>屏幕左侧的通用提示（商店购买 / 遗物回收 / 铲除结果共用）</summary>
     public Text TipsText;
     public GameObject NoEmptyTips;
-    /// <summary>
-    /// 刷新商店商品：生成4个互不重复随机植物商品预制体
-    /// </summary>
-    public void RefreshShopProducts()
-    {
-        //清空父物体下旧的商品
-        foreach (Transform child in PlantProductParents)
-        {
-            Destroy(child.gameObject);
-        }
-        PlantProductUIs.Clear();
 
-        //获取4种互不相同随机植物
-        List<Plant> shopPlants = PlantFactory.Instance.GetRandomDifferentPlantList();
+    // ===== 下面 5 个方法的名称被场景按钮的 onClick 持久监听引用，绝对不能改名或删除 =====
+    // 它们只是转调，真正的实现都在 ShopSystem
 
-        //商品对应的坐标
-        UnityEngine.Vector2[] productLocalPos =
-        {new(-350, 150),
-        new(-150, 150),
-        new(50, 150),
-        new(250, 150)};
+    public void ReFreshButtonOnClick() => Shop.ReFreshButtonOnClick();
+    public void ShopButtonOnClick() => Shop.ShopButtonOnClick();
+    public void CloseShopButtonOnClick() => Shop.CloseShopButtonOnClick();
+    public void BuyHerbicideButtonOnClick() => Shop.BuyHerbicideButtonOnClick();
+    public void UseHerbicideButtonOnClick() => Shop.UseHerbicideButtonOnClick();
 
-        //实例化商品
-        for (int i = 0; i < 4; i++)
-        {
-            GameObject productObj = Instantiate(PlantProductPrefab, PlantProductParents);
-            RectTransform rt = productObj.GetComponent<RectTransform>();
-            rt.anchoredPosition = productLocalPos[i];
-
-            // 获取商品UI控制器，绑定植物并刷新面板
-            PlantProductUIControl uiCtrl = productObj.GetComponent<PlantProductUIControl>();
-            uiCtrl.productIndex = i;
-            uiCtrl.SetPlant(shopPlants[i]);
-            PlantProductUIs.Add(uiCtrl);
-        }
-
-        UpdateShopUI();
-    }
-
-    public void ReFreshButtonOnClick()
-    {
-        int cost = CurrentRefreshPrice;
-
-        if(coin < cost)
-        {
-            return;
-        }
-
-        coin -= cost;
-
-        //对局报告：刷新商店消费（免费刷新传 0，只计次数）
-        GameStats.AddRefreshSpend(cost);
-
-        //免费刷新不参与涨价，用掉后恢复递增价
-        bool isFree = cost == 0 && freeRefreshAvailable;
-        if (!isFree)
-        {
-            refreshTimes++;
-            refreshPrice += refreshTimes;
-        }
-        freeRefreshAvailable = false;
-
-        RefreshShopProducts();
-        RefreshRelicProductIfUnsold();   //遗物没被买走，也跟着刷新
-        UpdateUIs();
-    }
-
-    public void CloseShopButtonOnClick()
-    {
-        ShopView.SetActive(false);
-    }
-
-    public void ShopButtonOnClick()
-    {
-        UpdateAllProducts();
-        UpdateShopUI();
-        ShopView.SetActive(true);
-    }
-
-    public void UpdateAllProducts()
-    {
-
-        foreach (var item in PlantProductUIs)
-        {
-            item.UpdateInfos();
-        }
-    }
-
-    public void BuyHerbicideButtonOnClick()
-    {
-        int cost = GetShopPrice(herbicidePrice);
-        if(coin < cost) 
-        {
-            return; 
-        }
-        coin -= cost;
-        herbicideCount++;
-        herbicidePrice += 10;
-
-        //对局报告：除草剂消费
-        GameStats.AddHerbicideSpend(cost);
-
-        UpdateShopUI();
-        UpdateUIs();
-    }
-
-    public void UseHerbicideButtonOnClick()
-    {
-        if(herbicideCount <= 0)
-        {
-            return;
-        }
-
-        //注意：这里**不扣次数**，真正铲掉一株植物时才扣。
-        //否则玩家进入选择模式后误点空地/切走，除草剂就白白浪费了
-        isHerbicideTime = true;
-        TipsText.text = "请选择除草剂使用对象";
-        UpdateUIs();
-    }
-
-    /// <summary>
-    /// 取消「选择除草剂使用对象」状态（不消耗除草剂）<br/>
-    /// 用于玩家在选择模式下点了空地等情况，避免状态残留把按钮组一直藏起来
-    /// </summary>
-    public void CancelHerbicideSelection()
-    {
-        if (!isHerbicideTime) return;
-
-        isHerbicideTime = false;
-        TipsText.text = "";
-        UpdateUIs();
-    }
-
-    /// <summary>
-    /// 真正铲掉一株植物：扣掉1个除草剂<br/>
-    /// 返回 false 表示没有除草剂可用（调用方应放弃这次铲除）
-    /// </summary>
-    public bool ConsumeHerbicide()
-    {
-        if (herbicideCount <= 0)
-        {
-            //没有除草剂就不该进入这个分支，顺手把状态清干净
-            CancelHerbicideSelection();
-            return false;
-        }
-
-        herbicideCount--;
-        return true;
-    }
+    #endregion
 
     #region ESC 取消未完成操作
 
     /// <summary>
-    /// 「买了植物但还没放下」时对应的商品（可能因为商店刷新已经被销毁）<br/>
-    /// 按 ESC 取消时用它把商品恢复成可购买
-    /// </summary>
-    private PlantProductUIControl pendingPlantProduct;
-
-    /// <summary>
-    /// 买植物时**实际付了多少钱**（含涨价倍率/灾难加价），取消时按这个数原样退回
-    /// </summary>
-    private int pendingPlantRefund;
-
-    /// <summary>
-    /// 记下「这笔购买还没完成」，等玩家放下植物或按 ESC 取消
-    /// </summary>
-    public void RegisterPendingPurchase(PlantProductUIControl product, int paidCoin)
-    {
-        pendingPlantProduct = product;
-        pendingPlantRefund = Mathf.Max(paidCoin, 0);
-    }
-
-    /// <summary>
-    /// 买下的植物已经放好了：清掉退款记录（钱不退，商品保持已售出）<br/>
-    /// 由 <see cref="Field.FieldButtonOnClick"/> 种植成功后调用
-    /// </summary>
-    public void ClearPendingPurchase()
-    {
-        pendingPlantProduct = null;
-        pendingPlantRefund = 0;
-    }
-
-    /// <summary>
     /// 按 ESC：撤销「买下植物待放置」或「使用除草剂待选择」的中间状态，并退回金币/除草剂<br/>
-    /// 两个状态都不在时什么都不做
+    /// 两个状态都不在时什么都不做<br/>
+    /// <br/>
+    /// 这个入口<b>留在 MainPlaying</b> 是刻意的：它要在「一键浇水 / 遗物回收确认 / 结束今天确认 /
+    /// 商店的两个中间状态」之间排优先级，属于跨系统调度；商店那两步交给
+    /// <see cref="ShopSystem.TryCancelPendingShopAction"/> 处理。
     /// </summary>
     public void CancelPendingAction()
     {
@@ -2339,268 +2107,11 @@ public class MainPlaying : MonoBehaviour
             return;
         }
 
-        //2) 除草剂选择模式：取消选择。
-        //   UseHerbicideButtonOnClick 本来就不扣次数，所以这里只需要退出状态，个数天然还在。
-        if (isHerbicideTime)
-        {
-            CancelHerbicideSelection();
-            return;
-        }
-
-        //3) 买下植物待放置：退钱 + 商品恢复可购买
-        if (isLooking)
-        {
-            CancelPlantPurchase();
-            return;
-        }
-    }
-
-    /// <summary>
-    /// 取消「买了植物还没放下」：退回金币、商品恢复可购买、重新打开商店<br/>
-    /// 退款金额用购买时**实际支付**的钱，不受之后涨价/灾难倍率变化影响
-    /// </summary>
-    public void CancelPlantPurchase()
-    {
-        if (!isLooking) return;
-
-        int refund = pendingPlantRefund;
-
-        //商品对象可能已经因为商店刷新被销毁了（Unity 里已销毁的引用 == null）
-        if (pendingPlantProduct != null && pendingPlantProduct.isSold)
-        {
-            pendingPlantProduct.isSold = false;
-        }
-
-        ClearPendingPurchase();
-
-        coin += refund;
-
-        //对局报告：这次没买成，把刚记的那笔植物消费撤销
-        GameStats.CancelPlantSpend(refund);
-
-        shopTemPlant = null;
-        isLooking = false;
-        TipsText.text = "";
-
-        UpdateUIs();
-        UpdateAllProducts();
-
-        //回到商店，方便玩家直接换一个买
-        ShopButtonOnClick();
+        //2)+3) 除草剂选择模式 / 买下植物待放置 —— 交给商店系统
+        Shop.TryCancelPendingShopAction();
     }
 
     #endregion
-
-    #region 顶部「按 ESC 取消」提示
-
-    /// <summary>
-    /// 屏幕顶端正中的取消提示（运行时自动创建，不需要在场景里手动摆）
-    /// </summary>
-    private Text cancelTip;
-
-    /// <summary>取消提示的颜色（暖黄，和常规提示区分开）</summary>
-    private static readonly UnityEngine.Color CancelTipColor = new UnityEngine.Color(1f, 0.88f, 0.45f, 1f);
-
-    /// <summary>
-    /// 取出（必要时创建）屏幕顶端的取消提示文本
-    /// </summary>
-    private Text EnsureCancelTip()
-    {
-        if (cancelTip != null) return cancelTip;
-        if (TipsText == null) return null;
-
-        Canvas canvas = TipsText.GetComponentInParent<Canvas>();
-        if (canvas == null) return null;
-
-        GameObject go = new GameObject("CancelTip", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-        RectTransform rt = (RectTransform)go.transform;
-        rt.SetParent(canvas.transform, false);
-
-        //顶部正中：锚点顶部居中、轴心顶部居中。
-        //注意竖直空间只有画布顶到植物网格顶那一小条（16:9 下约 27px），
-        //所以高度给 28、字号 23，刚好落在网格上方不压住格子。
-        rt.anchorMin = new UnityEngine.Vector2(0.5f, 1f);
-        rt.anchorMax = new UnityEngine.Vector2(0.5f, 1f);
-        rt.pivot = new UnityEngine.Vector2(0.5f, 1f);
-        rt.anchoredPosition = new UnityEngine.Vector2(0f, -1f);
-        rt.sizeDelta = new UnityEngine.Vector2(760f, 28f);
-        rt.localScale = Vector3.one;
-
-        Text text = go.GetComponent<Text>();
-        text.font = ResolveShopTipFont();
-        text.fontSize = 23;
-        text.fontStyle = FontStyle.Normal;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.horizontalOverflow = HorizontalWrapMode.Overflow;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
-        text.raycastTarget = false;
-        text.color = CancelTipColor;
-        text.text = "";
-
-        cancelTip = text;
-        return cancelTip;
-    }
-
-    /// <summary>
-    /// 按当前状态刷新顶部取消提示（由 <see cref="UpdateUIs"/> 统一调用）
-    /// </summary>
-    private void RefreshCancelTip()
-    {
-        Text tip = EnsureCancelTip();
-        if (tip == null) return;
-
-        string content = null;
-
-        if (isHerbicideTime)
-        {
-            content = "选择要铲除的植物 · 按 ESC 取消（除草剂不消耗）";
-        }
-        else if (isLooking && shopTemPlant != null)
-        {
-            content = $"选择新植物的位置 · 按 ESC 取消（退还{pendingPlantRefund}¥）";
-        }
-
-        bool show = !string.IsNullOrEmpty(content);
-        if (tip.gameObject.activeSelf != show) tip.gameObject.SetActive(show);
-
-        if (show) tip.text = content;
-    }
-
-    #endregion
-
-    public void UpdateShopUI()
-    {
-        int curRefreshPrice = CurrentRefreshPrice;
-        int curHerbicidePrice = GetShopPrice(herbicidePrice);
-
-        RefreshButtonText.text = $"刷新({curRefreshPrice}¥)";
-        RefresButton.interactable = coin >= curRefreshPrice;
-        BuyHerbicideText.text = $"购买除草剂({curHerbicidePrice}¥)";
-        BuyHerbicideButton.interactable = coin >= curHerbicidePrice;
-
-        NoEmptyTips.SetActive(GetEmptyCellCount() <= 0);
-
-        //柜台左上角的「商店已刷新 / 明天刷新 / 两天后刷新」
-        UpdateShopRefreshTip();
-
-        //价格倍率/免费刷新可能随灾难或遗物变化，植物商品也要跟着刷
-        UpdateAllProducts();
-
-        //打开商店/金币变化后，遗物商品也要刷新能否购买
-        UpdateRelicProducts();
-    }
-
-    /// <summary>
-    /// 商店左上角的补货提示（运行时自动创建，不需要在场景里手动摆）<br/>
-    /// 场景里给 ShopRefreshTipText 赋值也可以手动指定，优先用场景里的
-    /// </summary>
-    private Text shopRefreshTip;
-
-    /// <summary>商店补货周期：每 2 天补一次货（第 2、4、6…天结束时补）</summary>
-    private const int ShopRestockIntervalDays = 2;
-
-    /// <summary>
-    /// 刷新「商店两天后刷新 / 商店将在明天刷新 / 商店已刷新(在两天后再次刷新)」提示<br/>
-    /// 补货发生在第 2、4、6…天结束时，所以：<br/>
-    /// · 第1天（还没补过货）→ 两天后刷新<br/>
-    /// · 偶数天 → 商店将在明天刷新<br/>
-    /// · 奇数天（≥3，昨天刚补完货）→ 已刷新，并提醒下次是两天后
-    /// </summary>
-    public void UpdateShopRefreshTip()
-    {
-        Text tip = EnsureShopRefreshTip();
-        if (tip == null) return;
-
-        if (dayCount <= 1)
-        {
-            tip.text = "商店两天后刷新";
-            tip.color = RestockFarColor;
-        }
-        else if (dayCount % ShopRestockIntervalDays == 0)
-        {
-            tip.text = "商店将在明天刷新";
-            tip.color = RestockSoonColor;
-        }
-        else
-        {
-            tip.text = "商店已刷新(在两天后再次刷新)";
-            tip.color = RestockDoneColor;
-        }
-    }
-
-    /// <summary>「两天后刷新」的淡色</summary>
-    private static readonly UnityEngine.Color RestockFarColor = new UnityEngine.Color(0.70f, 0.70f, 0.70f, 1f);
-    /// <summary>「明天刷新」的亮黄色</summary>
-    private static readonly UnityEngine.Color RestockSoonColor = new UnityEngine.Color(1f, 0.93f, 0.55f, 1f);
-    /// <summary>「已刷新」的绿色</summary>
-    private static readonly UnityEngine.Color RestockDoneColor = new UnityEngine.Color(0.55f, 0.92f, 0.55f, 1f);
-
-    /// <summary>
-    /// 取出（必要时创建）商店左上角的提示文本
-    /// </summary>
-    private Text EnsureShopRefreshTip()
-    {
-        //场景里手动指定的优先
-        if (ShopRefreshTipText != null)
-        {
-            shopRefreshTip = ShopRefreshTipText;
-            return shopRefreshTip;
-        }
-
-        if (shopRefreshTip != null) return shopRefreshTip;
-        if (ShopView == null) return null;
-
-        //放在商店左上角：锚点左上、轴心左上，往里缩 12/8
-        GameObject go = new GameObject("ShopRefreshTip", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-        RectTransform rt = (RectTransform)go.transform;
-        rt.SetParent(ShopView.transform, false);
-
-        rt.anchorMin = new UnityEngine.Vector2(0f, 1f);
-        rt.anchorMax = new UnityEngine.Vector2(0f, 1f);
-        rt.pivot = new UnityEngine.Vector2(0f, 1f);
-        rt.anchoredPosition = new UnityEngine.Vector2(12f, -8f);
-        rt.sizeDelta = new UnityEngine.Vector2(420f, 40f);
-        rt.localScale = Vector3.one;
-
-        Text text = go.GetComponent<Text>();
-        text.font = ResolveShopTipFont();
-        text.fontSize = 24;
-        text.fontStyle = FontStyle.Normal;
-        text.alignment = TextAnchor.MiddleLeft;
-        text.horizontalOverflow = HorizontalWrapMode.Overflow;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
-        text.raycastTarget = false;
-        text.color = RestockFarColor;
-        text.text = "";
-
-        shopRefreshTip = text;
-        return shopRefreshTip;
-    }
-
-    /// <summary>
-    /// 找一个可用字体：优先沿用场景里已有的 Tips 文本，其次内置 Arial
-    /// </summary>
-    private Font ResolveShopTipFont()
-    {
-        if (TipsText != null && TipsText.font != null) return TipsText.font;
-
-        Font builtin = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        if (builtin != null) return builtin;
-
-        Text anyText = FindObjectOfType<Text>();
-        return anyText != null ? anyText.font : null;
-    }
-
-    /// <summary>
-    /// 刷新所有遗物商品的可购买状态
-    /// </summary>
-    private void UpdateRelicProducts()
-    {
-        foreach (var relicProduct in RelicProductUIs)
-        {
-            if (relicProduct != null) relicProduct.UpdateInfos();
-        }
-    }
 
     [Header("=== 灾难系统 ===")]
 
@@ -2821,4 +2332,3 @@ public class MainPlaying : MonoBehaviour
         DisasterTipText.fontSize = DefaultDisasterTipFontSize;
     }
 }
-#endregion

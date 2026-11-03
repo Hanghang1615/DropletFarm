@@ -131,8 +131,8 @@ namespace DropletFarm.EditorTools
             RegressionHarness.ClearBoard();
 
             mp.isGameOver = false;
-            mp.isLooking = false;
-            mp.isHerbicideTime = false;
+            mp.Shop.isLooking = false;
+            mp.Shop.isHerbicideTime = false;
             mp.waterCount = water;
 
             Plant plant = RegressionHarness.Spawn(PlantType.Onion, 1, 1, growthTime);

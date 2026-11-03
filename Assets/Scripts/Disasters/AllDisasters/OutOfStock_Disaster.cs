@@ -27,11 +27,11 @@ public class OutOfStock_Disaster : DisasterBase
         base.Activate();
 
         var mpp = MainPlaying.Instance;
-        mpp.shopLastSlotSoldOut = true;
+        mpp.Shop.shopLastSlotSoldOut = true;
         applied = true;
 
         //立刻让商店显示出「已售出」
-        mpp.UpdateShopUI();
+        mpp.Shop.UpdateShopUI();
 
         mpp.eventAggregator.Subscribe<BeforeOneDayEndEventArgs>(OnBeforeDayEnd);
     }
@@ -46,7 +46,7 @@ public class OutOfStock_Disaster : DisasterBase
         if (applied)
         {
             applied = false;
-            mpp.shopLastSlotSoldOut = false;
+            mpp.Shop.shopLastSlotSoldOut = false;
         }
 
         //base.End 里的 UpdateUIs 会走 UpdateShopUI，从而刷新商品格

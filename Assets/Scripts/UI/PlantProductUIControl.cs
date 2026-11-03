@@ -27,7 +27,7 @@ public class PlantProductUIControl : MonoBehaviour, IPointerEnterHandler, IPoint
     public bool isSold = false;
 
     /// <summary>
-    /// 本商品格在商店里的序号（0~3，由 MainPlaying.RefreshShopProducts 赋值）<br/>
+    /// 本商品格在商店里的序号（0~3，由 MainPlaying.Shop.RefreshShopProducts 赋值）<br/>
     /// 灾难「缺货」会把最后一个格锁成已售出
     /// </summary>
     public int productIndex;
@@ -36,7 +36,7 @@ public class PlantProductUIControl : MonoBehaviour, IPointerEnterHandler, IPoint
     /// 是否被灾难「缺货」锁成已售出（实时读 MainPlaying 的标记，不做缓存）
     /// </summary>
     private bool IsLockedByDisaster =>
-        MainPlaying.Instance != null && MainPlaying.Instance.IsProductSlotSoldOut(productIndex);
+        MainPlaying.Instance != null && MainPlaying.Instance.Shop.IsProductSlotSoldOut(productIndex);
 
     /// <summary>
     /// 当前是否已经显示Tooltip，用于防抖
@@ -128,7 +128,7 @@ public class PlantProductUIControl : MonoBehaviour, IPointerEnterHandler, IPoint
 
         if(!isSold)
         {
-            int price = MainPlaying.Instance.GetShopPrice(plant.price, plant.rarity);
+            int price = MainPlaying.Instance.Shop.GetShopPrice(plant.price, plant.rarity);
 
             Name.text = plant.name;
             Grow.text = plant.growthTime.ToString();
@@ -168,7 +168,7 @@ public class PlantProductUIControl : MonoBehaviour, IPointerEnterHandler, IPoint
         //缺货格子不可购买
         if (IsLockedByDisaster) return;
 
-        int price = mp.GetShopPrice(plant.price, plant.rarity);
+        int price = mp.Shop.GetShopPrice(plant.price, plant.rarity);
 
         if (mp.coin >= price && !isSold)
         {
@@ -178,16 +178,16 @@ public class PlantProductUIControl : MonoBehaviour, IPointerEnterHandler, IPoint
             //对局报告：买植物花费（按 ESC 取消时会撤销这笔）
             GameStats.AddPlantSpend(price);
 
-            mp.shopTemPlant = plant;
-            mp.isLooking = true;
+            mp.Shop.shopTemPlant = plant;
+            mp.Shop.isLooking = true;
             mp.TipsText.text = "请选择新植物的位置";
 
             //登记「买了但还没放下」的退款信息：按 ESC 取消时要把这笔钱退回来
-            mp.RegisterPendingPurchase(this, price);
+            mp.Shop.RegisterPendingPurchase(this, price);
 
-            mp.CloseShopButtonOnClick();
+            mp.Shop.CloseShopButtonOnClick();
             mp.UpdateUIs();
-            mp.UpdateAllProducts();
+            mp.Shop.UpdateAllProducts();
         }
     }
 }

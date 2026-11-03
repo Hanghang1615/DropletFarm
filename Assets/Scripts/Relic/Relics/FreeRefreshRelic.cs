@@ -16,14 +16,14 @@ public class FreeRefreshRelic : Relic
     public override void Activate()
     {
         //拿到遗物的当天也算新给的机会，不用等到第二天
-        MainPlaying.Instance.ResetFreeRefresh();
-        MainPlaying.Instance.UpdateShopUI();
+        MainPlaying.Instance.Shop.ResetFreeRefresh();
+        MainPlaying.Instance.Shop.UpdateShopUI();
     }
 
     public override void Deactivate()
     {
         //遗物没了，未使用的免单也一起失效
-        MainPlaying.Instance.freeRefreshAvailable = false;
-        MainPlaying.Instance.UpdateShopUI();
+        MainPlaying.Instance.Shop.freeRefreshAvailable = false;
+        MainPlaying.Instance.Shop.UpdateShopUI();
     }
 }
