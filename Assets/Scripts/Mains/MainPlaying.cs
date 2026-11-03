@@ -51,12 +51,19 @@ public class MainPlaying : MonoBehaviour
 
     /// <summary>
     /// 遗物格子：下标对应格子，null 代表空格子<br/>
-    /// 数组按上限分配，实际可用数量看 relicSlotCapacity
+    /// 数组按上限分配，实际可用数量看 <see cref="relicSlotCapacity"/>
     /// </summary>
-    public Relic[] relics = new Relic[MaxRelicSlotCount];
+    public Relic[] relics => Relics.relics;
 
     /// <summary>
-    /// 当前可用的遗物栏位数（基础 4，宝宝模式 5，背包遗物生效时再 +2）
+    /// 遗物栏系统（格子生成 / 放入 / 回收 / 商店里的遗物商品）<br/>
+    /// 逻辑实现全部在 <see cref="Mains.RelicShelf"/>，这里只保留场景序列化字段与对外转调
+    /// </summary>
+    public RelicShelf Relics { get; private set; }
+
+    /// <summary>
+    /// 当前可用的遗物栏位数（基础 4，宝宝模式 5，背包遗物生效时再 +2）<br/>
+    /// ⚠ 这个字段序列化在场景里，所以必须留在本组件上（不能搬进 RelicShelf）
     /// </summary>
     public int relicSlotCapacity = BaseRelicSlotCount;
 
@@ -81,11 +88,6 @@ public class MainPlaying : MonoBehaviour
     /// 只在今天要交租、而且金币不够时弹（见 <see cref="EndDayButtonOnClick"/>）
     /// </summary>
     public EndDayConfirmUI EndDayConfirm;
-
-    /// <summary>
-    /// 等待确认回收的遗物
-    /// </summary>
-    private Relic pendingSellRelic;
 
     /// <summary>
     /// 玩家金币个数
@@ -273,6 +275,9 @@ public class MainPlaying : MonoBehaviour
 
         //商店系统：纯逻辑类，通过 this 读场景引用（不能自己持有 Inspector 字段）
         Shop = new ShopSystem(this);
+
+        //遗物栏系统：同上
+        Relics = new RelicShelf(this);
     }
 
     private void Start()
@@ -1560,8 +1565,9 @@ public class MainPlaying : MonoBehaviour
         }
     }
 
-    #region 遗物系统
+    #region 遗物系统（逻辑在 RelicShelf，这里只保留场景引用与对外转调）
 
+    // ===== 以下字段是场景 Inspector 绑定，必须留在本组件上 =====
     [Header("===遗物系统===")]
     public GameObject RelicCellPrefab;
     public RectTransform RelicParents;
@@ -1575,399 +1581,43 @@ public class MainPlaying : MonoBehaviour
     /// </summary>
     public const int RelicProductSlotCount = 2;
 
-    /// <summary>第一个遗物商品的位置（与植物商品第一列对齐，摆在下方一行）</summary>
-    private static readonly UnityEngine.Vector2 RelicProductFirstPos = new(-350f, -60f);
+    // ===== 对外转调：保持原有 API，外部代码与回归测试无需改动 =====
 
-    /// <summary>遗物商品之间的水平间距（植物商品也是 200）</summary>
-    private const float RelicProductGapX = 200f;
+    /// <summary>生成遗物格子（按上限生成，实际显示几个由 <see cref="relicSlotCapacity"/> 决定）</summary>
+    public void InitRelicSlots() => Relics.InitRelicSlots();
 
-    /// <summary>格子高度（与"使用除草剂"按钮一致）</summary>
-    private const float RelicCellHeight = 50f;
-    /// <summary>格子行距</summary>
-    private const float RelicRowGap = 10f;
+    /// <summary>设置遗物栏位数量（背包遗物用），缩容时多出来的格子里还有遗物就拒绝</summary>
+    public bool SetRelicSlotCapacity(int capacity) => Relics.SetRelicSlotCapacity(capacity);
 
-    /// <summary>
-    /// 容器在"基础栏位数"下的原始 anchoredPosition，重排时以它作基准
-    /// </summary>
-    private UnityEngine.Vector2 relicParentsBaseAnchoredPos;
-    private bool relicParentsBaseCached;
+    /// <summary>是否还有空遗物格子</summary>
+    public bool HasEmptyRelicSlot() => Relics.HasEmptyRelicSlot();
 
-    /// <summary>
-    /// 生成遗物格子（一排一个，竖直排列，中轴线对准上方按钮），初始都是空格子<br/>
-    /// 格子按上限生成，实际显示几个由 relicSlotCapacity 决定
-    /// </summary>
-    public void InitRelicSlots()
-    {
-        //清空旧格子
-        foreach (var ui in RelicUIs)
-        {
-            if (ui != null) Destroy(ui.gameObject);
-        }
-        RelicUIs.Clear();
+    /// <summary>把遗物放进第一个空格子，成功返回 true</summary>
+    public bool AddRelic(Relic relic) => Relics.AddRelic(relic);
 
-        relics = new Relic[MaxRelicSlotCount];
-        relicSlotCapacity = DifficultyBaseRelicSlotCount;
+    /// <summary>点击遗物：记录待回收目标并弹出确认面板</summary>
+    public void RequestSellRelic(Relic relic) => Relics.RequestSellRelic(relic);
 
-        for (int i = 0; i < MaxRelicSlotCount; i++)
-        {
-            GameObject cellObj = Instantiate(RelicCellPrefab, RelicParents);
+    /// <summary>能否回收该遗物（背包额外栏位里还有遗物时不能回收）</summary>
+    public bool CanSellRelic(Relic relic) => Relics.CanSellRelic(relic);
 
-            RelicUIControl ui = cellObj.GetComponent<RelicUIControl>();
-            ui.index = i;
-            ui.SetRelic(null);  //空格子只显示方格
-            RelicUIs.Add(ui);
-        }
+    /// <summary>确认回收</summary>
+    public void ConfirmSellRelic() => Relics.ConfirmSellRelic();
 
-        LayoutRelicSlots();
-    }
+    /// <summary>取消回收</summary>
+    public void CancelSellRelic() => Relics.CancelSellRelic();
 
-    /// <summary>
-    /// 按当前容量重排格子：多出来的格子隐藏，第一行位置保持不变，多出的行往下排<br/>
-    /// 首行与上方"使用除草剂"按钮的间距由场景里 RelicParents 的 anchoredPosition 决定
-    /// （当前 -335）
-    /// </summary>
-    private void LayoutRelicSlots()
-    {
-        if (RelicParents == null) return;
+    /// <summary>卖掉遗物（只返还 SellPrice）</summary>
+    public void SellRelic(Relic target) => Relics.SellRelic(target);
 
-        const float step = RelicCellHeight + RelicRowGap;
+    /// <summary>是否已经拥有某类型的遗物</summary>
+    public bool IsRelicOwned(RelicType type) => Relics.IsRelicOwned(type);
 
-        if (!relicParentsBaseCached)
-        {
-            relicParentsBaseAnchoredPos = RelicParents.anchoredPosition;
-            relicParentsBaseCached = true;
-        }
+    /// <summary>重新上架遗物（没买走的也换新的）</summary>
+    public void RefreshRelicProductOnNewDay() => Relics.RefreshRelicProductOnNewDay();
 
-        float baseTopOffset = (BaseRelicSlotCount - 1) / 2f * step;   //4格时的首行 y
-        float curTopOffset = (relicSlotCapacity - 1) / 2f * step;
-
-        //容器整体下移，保证首行仍在原位置
-        RelicParents.anchoredPosition = new UnityEngine.Vector2(
-            relicParentsBaseAnchoredPos.x,
-            relicParentsBaseAnchoredPos.y - (curTopOffset - baseTopOffset));
-
-        for (int i = 0; i < RelicUIs.Count; i++)
-        {
-            if (RelicUIs[i] == null) continue;
-
-            bool visible = i < relicSlotCapacity;
-            RelicUIs[i].gameObject.SetActive(visible);
-
-            if (!visible) continue;
-
-            var rt = (RectTransform)RelicUIs[i].transform;
-            rt.anchoredPosition = new UnityEngine.Vector2(0f, curTopOffset - i * step);
-        }
-    }
-
-    /// <summary>
-    /// 设置遗物栏位数量（背包遗物用）<br/>
-    /// 缩容时如果多出来的格子里还有遗物，拒绝缩容并返回 false
-    /// </summary>
-    public bool SetRelicSlotCapacity(int capacity)
-    {
-        capacity = Mathf.Clamp(capacity, BaseRelicSlotCount, MaxRelicSlotCount);
-
-        if (capacity < relicSlotCapacity && relics != null)
-        {
-            for (int i = capacity; i < relics.Length; i++)
-            {
-                if (relics[i] != null) return false;
-            }
-        }
-
-        relicSlotCapacity = capacity;
-        LayoutRelicSlots();
-        Shop.UpdateShopUI();
-        return true;
-    }
-
-    /// <summary>
-    /// 是否还有空遗物格子
-    /// </summary>
-    public bool HasEmptyRelicSlot()
-    {
-        if (relics == null) return false;
-
-        for (int i = 0; i < relicSlotCapacity && i < relics.Length; i++)
-        {
-            if (relics[i] == null) return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 把遗物放进第一个空格子，成功返回true
-    /// </summary>
-    public bool AddRelic(Relic relic)
-    {
-        if (relic == null || relics == null) return false;
-
-        //唯一遗物只能拥有一份
-        if (relic.isUnique && IsRelicOwned(relic.type)) return false;
-
-        for (int i = 0; i < relicSlotCapacity && i < relics.Length; i++)
-        {
-            if (relics[i] != null) continue;
-
-            relics[i] = relic;
-            RelicUIs[i].SetRelic(relic);
-            relic.Activate();   //订阅事件，开始生效
-
-            //图鉴：遗物被买下即解锁
-            CodexManager.Instance.UnlockRelic(relic.type);
-
-            //对局报告：「第x天 xx遗物被购买」
-            GameStats.LogRelicBought(relic);
-
-            Shop.UpdateShopUI();
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 点击遗物：只记录待回收目标并弹出确认面板，不立刻回收
-    /// </summary>
-    public void RequestSellRelic(Relic relic)
-    {
-        if (relic == null) return;
-
-        //背包会把栏位缩回4格，多出来的格子里有遗物时先不允许回收
-        if (!CanSellRelic(relic))
-        {
-            TipsText.text = "请先回收额外栏位中的遗物";
-            return;
-        }
-
-        pendingSellRelic = relic;
-        RelicSellConfirm?.Show(relic);
-    }
-
-    /// <summary>
-    /// 能否回收该遗物：目前只有「背包」有约束——额外栏位里还有遗物时不能回收
-    /// </summary>
-    public bool CanSellRelic(Relic relic)
-    {
-        if (relic == null) return false;
-
-        if (relic.type != RelicType.Backpack) return true;
-
-        for (int i = BaseRelicSlotCount; i < relics.Length; i++)
-        {
-            if (relics[i] != null) return false;
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// 确认回收：真正执行
-    /// </summary>
-    public void ConfirmSellRelic()
-    {
-        Relic target = pendingSellRelic;
-        pendingSellRelic = null;
-
-        if (target != null) SellRelic(target);
-    }
-
-    /// <summary>
-    /// 取消回收
-    /// </summary>
-    public void CancelSellRelic()
-    {
-        pendingSellRelic = null;
-    }
-
-    /// <summary>
-    /// 卖掉遗物，只返还20%金币
-    /// </summary>
-    public void SellRelic(Relic target)
-    {
-        if (target == null || relics == null) return;
-
-        int i = target.index;
-        if (i < 0 || i >= relics.Length || relics[i] != target) return;
-
-        //兜底：确认面板可能已经开着（如快捷键），这里再检查一次
-        if (!CanSellRelic(target)) return;
-
-        int refund = target.SellPrice;
-        coin += refund;
-
-        //对局报告：回收返还单独统计（**不计入遗物收益**）
-        GameStats.AddRelicRefund(refund);
-        GameStats.LogRelicSold(target);
-
-        target.Deactivate();        //取消订阅，效果立即失效
-        Tooltip?.HideIfOwner(target);
-        relics[i] = null;
-        target.UI?.SetRelic(null);
-        target.UI = null;
-        target.index = -1;
-
-        //⚠ 不再在屏幕左侧提示「卖掉XX，返还Y¥」：
-        //那条文字在左中位置，一旦出现就会一直卡在那里没人清，玩家反馈很丑很没用。
-        //这里主动清空，避免上一次操作留下的旧提示继续挂着；返还结果看左上角金币数就行。
-        TipsText.text = "";
-
-        UpdateUIs();
-        Shop.UpdateShopUI();
-    }
-
-    /// <summary>
-    /// 当前已拥有的唯一遗物类型（商店不再刷出这些）
-    /// </summary>
-    private HashSet<RelicType> GetOwnedUniqueRelicTypes()
-    {
-        HashSet<RelicType> owned = new();
-        if (relics == null) return owned;
-
-        foreach (var r in relics)
-        {
-            if (r != null && r.isUnique) owned.Add(r.type);
-        }
-
-        return owned;
-    }
-
-    /// <summary>
-    /// 是否已经拥有某类型的遗物
-    /// </summary>
-    public bool IsRelicOwned(RelicType type)
-    {
-        if (relics == null) return false;
-
-        foreach (var r in relics)
-        {
-            if (r != null && r.type == type) return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 抽遗物时要排除的类型 = 已拥有的唯一遗物 + 同屏已经占用的类型
-    /// </summary>
-    private HashSet<RelicType> BuildRelicExcludeSet(HashSet<RelicType> occupied)
-    {
-        HashSet<RelicType> exclude = GetOwnedUniqueRelicTypes();
-
-        if (occupied != null)
-        {
-            foreach (var t in occupied) exclude.Add(t);
-        }
-
-        return exclude;
-    }
-
-    /// <summary>
-    /// 抽一个不与 <paramref name="occupied"/> 重复的遗物（唯一遗物也会被避开）<br/>
-    /// 极端情况下（可选遗物被排干净了）可能抽不出来，这里重试几次后兜底返回最后一次结果，<b>绝不返回 null</b>
-    /// </summary>
-    private Relic RollRelicAvoidingDuplicates(HashSet<RelicType> occupied)
-    {
-        Relic relic = null;
-
-        for (int i = 0; i < 10; i++)
-        {
-            relic = RelicFactory.Instance.GetRandomRelic(BuildRelicExcludeSet(occupied));
-            if (relic == null) continue;
-
-            if (!occupied.Contains(relic.type)) return relic;
-        }
-
-        return relic ?? RelicFactory.Instance.GetRelic(RelicType.SmallDroplet);
-    }
-
-    /// <summary>
-    /// 清掉现有的全部遗物商品预制体
-    /// </summary>
-    private void ClearRelicProducts()
-    {
-        foreach (var ui in RelicProductUIs)
-        {
-            if (ui != null) Destroy(ui.gameObject);
-        }
-
-        RelicProductUIs.Clear();
-    }
-
-    /// <summary>
-    /// 重新上架遗物（没买走的也换新的）<br/>
-    /// 调用时机：<see cref="Init"/>（开局）、<see cref="OneDayEnd"/> 的补货节点（每 2 天，与植物同步）、回归测试收尾<br/>
-    /// 共 <see cref="RelicProductSlotCount"/> 个，同屏保证不会出现相同的遗物
-    /// </summary>
-    public void RefreshRelicProductOnNewDay()
-    {
-        ClearRelicProducts();
-
-        //这一批已经用掉的类型：保证同屏不重复
-        HashSet<RelicType> usedThisBatch = new();
-
-        for (int i = 0; i < RelicProductSlotCount; i++)
-        {
-            GameObject productObj = Instantiate(RelicProductPrefab, RelicProductParents);
-            RectTransform rt = productObj.GetComponent<RectTransform>();
-            //和植物商品一样横排，间距 200
-            rt.anchoredPosition = new UnityEngine.Vector2(
-                RelicProductFirstPos.x + RelicProductGapX * i,
-                RelicProductFirstPos.y);
-
-            RelicProductUIControl uiCtrl = productObj.GetComponent<RelicProductUIControl>();
-
-            //唯一遗物已拥有则不再刷出；同屏也不能重复
-            Relic relic = RollRelicAvoidingDuplicates(usedThisBatch);
-            usedThisBatch.Add(relic.type);
-
-            uiCtrl.SetRelic(relic);
-            RelicProductUIs.Add(uiCtrl);
-        }
-    }
-
-    /// <summary>
-    /// 商店刷新时调用：<b>已经买走的保持"已售出"</b>（等第二天再补），<b>没买走的逐个换新</b><br/>
-    /// 换新时会避开：已拥有的唯一遗物、已售出的商品、当前其他未售出商品 → 同屏永远不会重复
-    /// </summary>
-    public void RefreshRelicProductIfUnsold()
-    {
-        //1) 已售出的商品原样保留，它们的类型也不能再被别的槽位抽到
-        HashSet<RelicType> occupied = new();
-
-        for (int i = 0; i < RelicProductUIs.Count; i++)
-        {
-            RelicProductUIControl ui = RelicProductUIs[i];
-            if (ui == null) continue;
-            if (!ui.isSold) continue;
-            if (ui.relic == null) continue;
-
-            occupied.Add(ui.relic.type);
-        }
-
-        //2) 未售出的槽位的旧类型也一起避开，保证换新后看得出变化
-        for (int i = 0; i < RelicProductUIs.Count; i++)
-        {
-            RelicProductUIControl ui = RelicProductUIs[i];
-            if (ui == null || ui.isSold || ui.relic == null) continue;
-
-            occupied.Add(ui.relic.type);
-        }
-
-        //3) 逐个换新：每换一个就把新类型也记入 occupied，避免两个槽位换成同一个
-        for (int i = 0; i < RelicProductUIs.Count; i++)
-        {
-            RelicProductUIControl ui = RelicProductUIs[i];
-            if (ui == null || ui.isSold) continue;
-
-            Relic relic = RollRelicAvoidingDuplicates(occupied);
-            occupied.Add(relic.type);
-
-            ui.SetRelic(relic);
-        }
-    }
+    /// <summary>商店刷新时：已买走的保持已售出，没买走的逐个换新</summary>
+    public void RefreshRelicProductIfUnsold() => Relics.RefreshRelicProductIfUnsold();
 
     #endregion
 
