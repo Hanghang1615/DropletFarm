@@ -1,0 +1,251 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// <summary>
+/// 遗物格子：空格子只显示方格，有遗物时显示名称，鼠标悬浮显示描述，点击卖掉（返还20%金币）
+/// </summary>
+public class RelicUIControl : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+{
+    public Button RelicButton;
+
+    /// <summary>遗物名称（空格子为空字符串）</summary>
+    public Text Name;
+
+    /// <summary>飘字预制体（和植物浇水用同一个）</summary>
+    public GameObject NumberTextPrefab;
+
+    public Relic relic;
+
+    /// <summary>所在遗物格子下标，由 MainPlaying 生成时赋值</summary>
+    public int index;
+
+    /// <summary>名称基准字号，与"使用除草剂"按钮文字一致</summary>
+    private const int NameMaxFontSize = 30;
+    /// <summary>名称最小字号</summary>
+    private const int NameMinFontSize = 12;
+
+    /// <summary>当前是否已经显示Tooltip，用于防抖</summary>
+    private bool isShow = false;
+
+    /// <summary>所在Canvas，射线检测时用来取正确的相机</summary>
+    private Canvas canvas;
+
+    private void Start()
+    {
+        canvas = GetComponentInParent<Canvas>();
+    }
+
+    private void Update()
+    {
+        //安全兜底：事件丢失时（鼠标实际已经离开按钮）自动隐藏Tooltip
+        if (!isShow) return;
+
+        RectTransform rect = RelicButton.transform as RectTransform;
+        if (rect == null) return;
+
+        Camera eventCamera = (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            ? canvas.worldCamera
+            : null;
+
+        if (!RectTransformUtility.RectangleContainsScreenPoint(rect, Input.mousePosition, eventCamera))
+        {
+            HideTooltip();
+        }
+    }
+
+    private void OnDisable()
+    {
+        HideTooltip();
+    }
+
+    /// <summary>
+    /// 绑定遗物，传null表示空格子
+    /// </summary>
+    public void SetRelic(Relic r)
+    {
+        HideTooltip();
+
+        relic = r;
+
+        if (relic != null)
+        {
+            relic.UI = this;
+            relic.index = index;
+            Name.text = relic.name;
+            FitNameFontSize();
+
+            //外框颜色 = 稀有度颜色
+            RarityBorder.Apply((RectTransform)transform, relic.rarity);
+        }
+        else
+        {
+            //空格子什么都不显示，只留方格
+            Name.text = "";
+            Name.fontSize = NameMaxFontSize;
+
+            //空格子不显示稀有度边框
+            RarityBorder.Hide((RectTransform)transform);
+        }
+    }
+
+    /// <summary>
+    /// 名字超出格子宽度时等比缩小字号，保证完整显示<br/>
+    /// Legacy Text 对无空格中文不会自动换行、BestFit 也不生效，所以自己量单行宽度
+    /// </summary>
+    private void FitNameFontSize()
+    {
+        Name.fontSize = NameMaxFontSize;
+
+        float avail = ((RectTransform)Name.transform).rect.width;
+        if (avail <= 0f) return;
+
+        float need = MeasureSingleLineWidth(Name.text, NameMaxFontSize);
+        if (need <= 0f || need <= avail) return;
+
+        Name.fontSize = Mathf.Max(NameMinFontSize, Mathf.FloorToInt(NameMaxFontSize * avail / need));
+    }
+
+    /// <summary>
+    /// 量出 text 在指定字号下、不换行时的真实渲染宽度<br/>
+    /// （Text.preferredWidth 在 Wrap 模式下会返回偏小的值，不能直接用）
+    /// </summary>
+    private float MeasureSingleLineWidth(string text, int fontSize)
+    {
+        if (string.IsNullOrEmpty(text)) return 0f;
+
+        var settings = Name.GetGenerationSettings(new Vector2(10000f, 100f));
+        settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+        settings.verticalOverflow = VerticalWrapMode.Overflow;
+        settings.resizeTextForBestFit = false;
+        settings.fontSize = fontSize;
+
+        var gen = new TextGenerator();
+        gen.Populate(text, settings);
+
+        var verts = gen.verts;
+        if (verts.Count == 0) return 0f;
+
+        float minX = float.MaxValue, maxX = float.MinValue;
+        for (int i = 0; i < verts.Count; i++)
+        {
+            float px = verts[i].position.x;
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+        }
+
+        return maxX - minX;
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (isShow) return;
+        if (relic == null) return;
+        if (!MainPlaying.Instance.ShowDescriptionUI) return;
+
+        isShow = true;
+        MainPlaying.Instance.Tooltip.Show(relic, RelicButton.transform as RectTransform);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        HideTooltip();
+    }
+
+    private void HideTooltip()
+    {
+        if (!isShow) return;
+
+        isShow = false;
+        MainPlaying.Instance?.Tooltip?.HideIfOwner(relic);
+    }
+
+    /// <summary>
+    /// 点击遗物 → 弹出回收确认面板（不直接卖掉，防误触）
+    /// </summary>
+    public void RelicOnClick()
+    {
+        if (relic == null) return;
+
+        MainPlaying.Instance.RequestSellRelic(relic);
+    }
+
+    /// <summary>水飘字颜色（和植物被浇水时一致）</summary>
+    private static readonly Color WaterNumberColor = new Color(0f, 84 / 255f, 100 / 255f);
+
+    /// <summary>金币飘字颜色（和植物成熟时一致）</summary>
+    private static readonly Color CoinNumberColor = new Color(1f, 1f, 0f);
+
+    /// <summary>飘字中心到格子左边缘的距离</summary>
+    private const float NumberHorizontalGap = 22f;
+
+    /// <summary>金币飘字相对水飘字的上移量，避免同格同时加水和加钱时重叠</summary>
+    private const float CoinNumberYOffset = 0f;
+
+    /// <summary>飘字的随机偏移幅度（画布单位，水和金币共用）<br/>
+    /// 只在基准点附近轻轻抖一下：首先保证玩家看得出是「这个遗物」给的，
+    /// 其次才让连续触发时的飘字略微错开、不至于完全盖住</summary>
+    private const float NumberJitterX = 24f;
+    private const float NumberJitterY = 13f;
+
+    /// <summary>
+    /// 生成一个落在基准点附近的随机偏移
+    /// </summary>
+    private static Vector2 RandomNumberJitter()
+    {
+        return new Vector2(
+            Random.Range(-NumberJitterX, NumberJitterX),
+            Random.Range(-NumberJitterY, NumberJitterY));
+    }
+
+    /// <summary>
+    /// 在遗物格子左侧飘一个水数字（和植物被浇水时的动画一样，蓝色）<br/>
+    /// 基准位置附近随机抖一下，连续触发时不会完全重叠
+    /// </summary>
+    public void SummonWaterNumber(int number)
+    {
+        SummonNumber(number, WaterNumberColor, 0f, RandomNumberJitter());
+    }
+
+    /// <summary>
+    /// 在遗物格子左侧飘一个金币数字（和植物成熟时的动画一样，黄色）<br/>
+    /// 基准位置附近随机抖一下，连续触发时不会完全重叠
+    /// </summary>
+    public void SummonCoinNumber(int number)
+    {
+        SummonNumber(number, CoinNumberColor, CoinNumberYOffset, RandomNumberJitter());
+    }
+
+    /// <summary>
+    /// 通用飘字：数字固定在格子左侧外部，不压住格子里的名字<br/>
+    /// yOffset 用来让水/金币两种飘字上下错开，jitter 让同一位置的多次触发能区分开
+    /// </summary>
+    private void SummonNumber(int number, Color color, float yOffset, Vector2 jitter)
+    {
+        var mp = MainPlaying.Instance;
+        GameObject prefab = NumberTextPrefab;
+
+        if (prefab == null || mp == null || mp.NumberTextParents == null) return;
+
+        RectTransform cellRt = (RectTransform)transform;
+        GameObject textObj = Instantiate(prefab, mp.NumberTextParents);
+        RectTransform rt = textObj.GetComponent<RectTransform>();
+
+        //格子左边缘外侧、竖直居中（可上下偏移）+ 随机摆动 → 飘字父容器的局部坐标
+        Vector3 anchorLocal = new Vector3(
+            cellRt.rect.xMin - NumberHorizontalGap + jitter.x,
+            cellRt.rect.center.y + yOffset + jitter.y,
+            0f);
+        Vector3 worldPos = cellRt.TransformPoint(anchorLocal);
+        Vector3 localPos = mp.NumberTextParents.InverseTransformPoint(worldPos);
+        rt.localPosition = new Vector3(localPos.x, localPos.y, 0f);
+
+        Text text = textObj.GetComponent<Text>();
+        text.color = color;
+        text.text = number < 0 ? $"{number}" : $"+{number}";
+
+        Destroy(textObj, 1f);
+    }
+}

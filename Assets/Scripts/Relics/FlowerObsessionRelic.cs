@@ -1,0 +1,87 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 花之痴迷：蓝色品质，价格40，唯一<br/>
+/// 所有植物均被视为花类<br/>
+/// 实现：给场上现有非花类植物补上花类标签，之后种下的通过植物种下事件补上<br/>
+/// 卖掉遗物时会把自己补的标签撤掉（植物本身自带的花类标签不动）
+/// </summary>
+public class FlowerObsessionRelic : Relic
+{
+    /// <summary>
+    /// 记录被本遗物补上花类标签的植物，卖掉遗物时只撤这些
+    /// </summary>
+    private readonly HashSet<Plant> taggedPlants = new();
+
+    public FlowerObsessionRelic() : base(RelicType.FlowerObsession, "花之痴迷", 40, Rarity.Blue, isUnique: true)
+    {
+
+    }
+
+    public override string Description => "所有植物均被视为花类。";
+
+    public override void Activate()
+    {
+        var mp = MainPlaying.Instance;
+
+        //之后种下/生成的植物
+        mp.eventAggregator.Subscribe<PlantPlantedEventArgs>(OnPlantPlanted);
+        //植物死亡后从记录里移除，避免残留引用
+        mp.eventAggregator.Subscribe<PlantDeathEventArgs>(OnPlantDied);
+
+        //场上已有的植物立即生效
+        if (mp.plants == null) return;
+
+        for (int y = 0; y < mp.size; y++)
+        {
+            for (int x = 0; x < mp.size; x++)
+            {
+                TagPlant(mp.plants[y][x]);
+            }
+        }
+    }
+
+    public override void Deactivate()
+    {
+        var mp = MainPlaying.Instance;
+
+        mp.eventAggregator.Unsubscribe<PlantPlantedEventArgs>(OnPlantPlanted);
+        mp.eventAggregator.Unsubscribe<PlantDeathEventArgs>(OnPlantDied);
+
+        //撤掉自己补的标签
+        foreach (var plant in taggedPlants)
+        {
+            if (plant == null || plant.SpecialNames == null) continue;
+
+            plant.SpecialNames.Remove(SpecialName.Flower);
+            plant.UI?.UpdateInfos();
+        }
+
+        taggedPlants.Clear();
+    }
+
+    private void OnPlantPlanted(PlantPlantedEventArgs e)
+    {
+        TagPlant(e.plant);
+    }
+
+    private void OnPlantDied(PlantDeathEventArgs e)
+    {
+        if (e.plant != null) taggedPlants.Remove(e.plant);
+    }
+
+    /// <summary>
+    /// 给植物补花类标签；本来就是花类的不会被记录，撤标签时也不会动它
+    /// </summary>
+    private void TagPlant(Plant plant)
+    {
+        if (plant == null || plant.SpecialNames == null) return;
+
+        //HashSet.Add 返回 false 说明本来就有花类标签
+        if (!plant.SpecialNames.Add(SpecialName.Flower)) return;
+
+        taggedPlants.Add(plant);
+        plant.UI?.UpdateInfos();
+    }
+}

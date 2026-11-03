@@ -1,0 +1,76 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 狗尾草：草类，绿色品质，价格6，成长值2，金币值6<br/>
+/// 每次成熟后自身获取金币数永久 -1；获取金币数降到 0 时立即枯死<br/>
+/// 不只是自己扣，任何因素（臭臭花光环、贬值/萎靡灾难等）把获取金币数压到 0 也会死，
+/// 统一靠 Plant.OnCoinChanged 这个钩子来判定，不依赖具体的扣钱路径
+/// </summary>
+public class FoxtailGrassPlant : Plant
+{
+    public FoxtailGrassPlant() : base(name: "狗尾草", PlantType.FoxtailGrass, growthTime: 2, coin: 6, price: 6, rarity: Rarity.Green)
+    {
+        SpecialNames.Add(SpecialName.Grass);
+    }
+
+    public override string Description => $"成熟时获得{Coin}金币。每次成熟后自身获取金币数永久-1，获取金币数降到0时枯死。";
+
+    /// <summary>
+    /// 是否正在执行「金币归零 → 枯死」的流程，防止 RemovePlant 过程里的金币变动再次触发
+    /// </summary>
+    private bool isDyingBecauseOfNoCoin;
+
+    public override void Maturing()
+    {
+        if (MatureCount > MatureLimitPerDay)
+        {
+            UI.UpdateInfos();
+            return;
+        }
+
+        //base 会：MatureCount++、按当前 Coin 发钱、清空水与临时加成、发布成熟事件
+        base.Maturing();
+
+        //成熟事件里的订阅者可能已经把狗尾草弄没了
+        if (UI == null) return;
+
+        //自己的效果：获取金币数永久 -1（保底 0；扣到 0 时 OnCoinChanged 会让它枯死）
+        ReduceCoin(1);
+
+        //扣完刷新格子上的金币数字（归零枯死时 UI 已经是 null，这里用 ?. 兜住）
+        UI?.UpdateInfos();
+    }
+
+    /// <summary>
+    /// 获取金币数变化后检查是否归零：归零就直接枯死<br/>
+    /// 注意：构造函数里就会调用一次，此时 UI 还是 null，必须直接返回
+    /// </summary>
+    protected override void OnCoinChanged()
+    {
+        if (isDyingBecauseOfNoCoin) return;
+
+        //还没种到场上，或已经死了
+        if (UI == null) return;
+
+        if (Coin > 0) return;
+
+        isDyingBecauseOfNoCoin = true;
+        try
+        {
+            //⚠ 死亡可能被挡下（叶子伞替死 / 塑料植物免死）。
+            //那种情况下植物会留在场上，但金币已经是 0 —— 会变成「活着但永远发 0 金币」的僵尸，
+            //而且还占着格子。这里回补 1 点金币，让它继续产出、也避免出现 0 金币的怪状态。
+            if (!MainPlaying.Instance.RemovePlant(this))
+            {
+                coin = 1;   //触发 OnCoinChanged，但 isDyingBecauseOfNoCoin 已挡住递归
+                UI?.UpdateInfos();
+            }
+        }
+        finally
+        {
+            isDyingBecauseOfNoCoin = false;
+        }
+    }
+}
