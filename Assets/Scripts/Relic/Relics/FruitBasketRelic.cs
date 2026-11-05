@@ -2,18 +2,21 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 果篮：蓝色品质，价格35<br/>
-/// 每天开始时，场上每有 1 种不同的果类植物，所有果类植物生长一次<br/>
-/// 例：场上有 3 种果类 → 每株果类各生长 3 次
+/// 果篮：蓝色品质，价格50，唯一<br/>
+/// 每天开始时，场上每有 <b>2 种</b>不同的果类植物，所有果类植物生长一次（向下取整）<br/>
+/// 例：场上有 3 种果类 → 每株果类各生长 1 次；4 种 → 各生长 2 次
 /// </summary>
 public class FruitBasketRelic : Relic
 {
+    /// <summary>每多少种果类让全场果类生长一次</summary>
+    private const int TypesPerGrow = 2;
+
     public FruitBasketRelic() : base(RelicType.FruitBasket, "果篮", 50, Rarity.Golden,isUnique: true)
     {
 
     }
 
-    public override string Description => "每天开始时，场上每有1种不同的果类植物，所有果类植物生长1次。";
+    public override string Description => $"每天开始时，场上每有{TypesPerGrow}种不同的果类植物，所有果类植物生长1次（向下取整）。";
 
     public override void Activate()
     {
@@ -47,7 +50,7 @@ public class FruitBasketRelic : Relic
             }
         }
 
-        int growTimes = types.Count;   //几种果类就长几次
+        int growTimes = types.Count / TypesPerGrow;   //每 TypesPerGrow 种果类长一次
         if (growTimes <= 0) return;
 
         foreach (Plant p in fruits)
@@ -58,7 +61,7 @@ public class FruitBasketRelic : Relic
                 if (p == null || p.UI == null) break;
 
                 //不算玩家浇水，走 WaterOnce 共用「否决 / 30次上限 / 成熟」逻辑
-                p.WaterOnce(false, this);
+                p.WaterOnce(WaterSource.None, this);
             }
         }
 

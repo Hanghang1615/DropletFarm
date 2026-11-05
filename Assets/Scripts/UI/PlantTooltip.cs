@@ -237,18 +237,32 @@ public class PlantTooltip : MonoBehaviour
     /// </summary>
     private void PlaceNear(RectTransform target)
     {
-        RectTransform parents = transform.parent as RectTransform;
-        if (parents == null || target == null) return;
+        PlaceBeside((RectTransform)transform, target);
+    }
 
-        RectTransform self = (RectTransform)transform;
-        Vector2 size = self.rect.size;
+    /// <summary>
+    /// 把任意悬浮面板摆到目标格子的旁边，并夹紧在它自己的父容器内<br/>
+    /// <br/>
+    /// 规则：目标在屏幕左半边 → 摆右侧；右半边 → 摆左侧（永远朝屏幕中心方向，这样最不容易越界）<br/>
+    /// <br/>
+    /// <paramref name="extraOffset"/> 是额外的水平偏移（画布单位，正数=更远离目标），
+    /// <see cref="BuffPanel"/> 用它把自己排在 Tooltip 的更外侧。
+    /// </summary>
+    public static void PlaceBeside(RectTransform panel, RectTransform target, float extraOffset = 0f)
+    {
+        if (panel == null || target == null) return;
+
+        RectTransform parents = panel.parent as RectTransform;
+        if (parents == null) return;
+
+        Vector2 size = panel.rect.size;
 
         //目标在屏幕上的矩形（不同 Canvas 的相机不同，必须用目标自己的 Canvas 相机）
         Canvas targetCanvas = target.GetComponentInParent<Canvas>();
         Camera targetCam = targetCanvas != null ? targetCanvas.worldCamera : null;
 
-        //Tooltip 自身的相机（Overlay 画布为 null）
-        Canvas selfCanvas = GetComponentInParent<Canvas>();
+        //面板自身的相机（Overlay 画布为 null）
+        Canvas selfCanvas = panel.GetComponentInParent<Canvas>();
         Camera selfCam = selfCanvas != null ? selfCanvas.worldCamera : null;
 
         Vector3[] corners = new Vector3[4];
@@ -261,13 +275,13 @@ public class PlantTooltip : MonoBehaviour
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parents, screenMin, selfCam, out min)) return;
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parents, screenMax, selfCam, out max)) return;
 
-        //水平方向：左半屏放右边，右半屏放左边
+        //水平方向：左半屏放右边，右半屏放左边（越往屏幕中心越有空间）
         float screenCenterX = (screenMin.x + screenMax.x) * 0.5f;
         float x;
         if (screenCenterX < Screen.width * 0.5f)
-            x = max.x + Gap + size.x * 0.5f;
+            x = max.x + Gap + extraOffset + size.x * 0.5f;
         else
-            x = min.x - Gap - size.x * 0.5f;
+            x = min.x - Gap - extraOffset - size.x * 0.5f;
 
         //垂直方向：先与目标中心对齐，再由下面的夹紧逻辑处理越界
         float y = (min.y + max.y) * 0.5f;
@@ -287,6 +301,6 @@ public class PlantTooltip : MonoBehaviour
         //面板比容器还高：贴顶显示，优先保证标题和描述开头可见
         y = yMin <= yMax ? Mathf.Clamp(y, yMin, yMax) : range.yMax - halfH - EdgePadding;
 
-        self.anchoredPosition = new Vector2(x, y);
+        panel.anchoredPosition = new Vector2(x, y);
     }
 }

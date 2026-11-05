@@ -1,8 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Monsoon_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Monsoon;
+
     public override string DisasterName => "季风";
     public override string Description => "立即交换场上部分植物的位置";
     public override bool IsInstant => true;

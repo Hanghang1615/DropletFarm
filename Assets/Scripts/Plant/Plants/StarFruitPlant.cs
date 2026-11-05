@@ -17,7 +17,7 @@ public class StarFruitPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{Coin}金币，场上每有一种果类就额外获得{CoinPerType}金币（当前额外+{CountFruitTypes() * CoinPerType}¥）。";
+        $"成熟时获得{coin}金币，场上每有一种果类就额外获得{CoinPerType}金币（当前额外+{CountFruitTypes() * CoinPerType}¥）。";
 
     public override void Maturing()
     {

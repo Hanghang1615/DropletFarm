@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -47,12 +47,13 @@ public class MoonbloomPlant : Plant
         int day = mp.dayCount;
         int newBase = day % 2 == 0 ? BaseCoin(odd: false) : BaseCoin(odd: true);
 
-        //⚠ 不能直接把 coin 覆盖成基础值：开心小花 / 盼金莲翻倍 / 各种光环都往 coin 上写，
-        //  覆盖会把它们的加成一起抹掉。这里按差值把「额外加成」算出来再带过去。
-        int extraBonus = Mathf.Max(coin - appliedBaseCoin, 0);
+        //⚠ 不能直接把 coin 覆盖成基础值：别人加在 baseValue 上的永久增量要带过去。
+        //  但只能看 baseValue 的差，**不能用 coin（= Value()）**——那会把 Buff / 遗物
+        //  写在加成层里的数值也算进新基础值，等于同一份加成被算两遍（跨天越涨越离谱）。
+        int extraBonus = Mathf.Max(coin.baseValue - appliedBaseCoin, 0);
 
         appliedBaseCoin = newBase;
-        coin = newBase + extraBonus;
+        coin.baseValue = newBase + extraBonus;
     }
 
 }

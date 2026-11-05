@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -10,18 +9,15 @@ using UnityEngine;
 /// - 蘑菇自己也吃：蘑菇旁边有别的蘑菇同样 +1。<br/>
 /// - 「花草菇果」带蘑菇标签，也算蘑菇。<br/>
 /// - 实时重算：种植 / 死亡 / 季风移动 都会立刻重算（订阅三个事件）。<br/>
-/// - 加成写 `relicCoinBonus`（遗物永久加成，成熟时不清零），<br/>
-///   并用字典记录**本遗物实际给每株加了多少**，重算时按差值增减 → 和黄金草 / 发光果等改同一字段的遗物能安全共存、各自精确撤销。
+/// - 加成走 <see cref="BuffType.EnokiMushroomGain"/>（<b>层数 = 相邻蘑菇数</b>，来源 = 本遗物），
+///   重算时按 <c>want - have</c> 增减层数，和同样走 Buff 的其它遗物完全隔离。
 /// </summary>
 public class EnokiMushroomRelic : Relic
 {
     /// <summary>
-    /// 每个相邻蘑菇给植物增加的金币数
+    /// 每个相邻蘑菇给植物增加的层数（1 层 = +1 金币）
     /// </summary>
     private const int CoinBonusPerMushroom = 1;
-
-    /// <summary>本遗物给每株植物实际加了多少钱（用于精确增减）</summary>
-    private readonly Dictionary<Plant, int> applied = new();
 
     /// <summary>是否正在重算（改金币可能连锁弄死狗尾草等植物，进而再次请求重算）</summary>
     private bool refreshing;
@@ -42,12 +38,12 @@ public class EnokiMushroomRelic : Relic
         var mp = MainPlaying.Instance;
         if (mp == null) return;
 
-        applied.Clear();
-
         var agg = mp.eventAggregator;
         agg.Subscribe<PlantPlantedEventArgs>(OnPlanted);
         agg.Subscribe<PlantDeathEventArgs>(OnPlantDeath);
         agg.Subscribe<PlantMovedEventArgs>(OnMoved);
+        //流派标签变了（「我全都要」补/撤蘑菇标签）也要重算
+        agg.Subscribe<PlantSpecialNameChangedEventArgs>(OnSpecialNameChanged);
 
         Refresh();
     }
@@ -61,33 +57,21 @@ public class EnokiMushroomRelic : Relic
             agg.Unsubscribe<PlantPlantedEventArgs>(OnPlanted);
             agg.Unsubscribe<PlantDeathEventArgs>(OnPlantDeath);
             agg.Unsubscribe<PlantMovedEventArgs>(OnMoved);
+            agg.Unsubscribe<PlantSpecialNameChangedEventArgs>(OnSpecialNameChanged);
         }
 
-        //卖掉遗物：把加成全部撤掉（已死的植物不用管）
-        //注意：先快照成 List。减金币可能让「狗尾草」金币归 0 而当场枯死（RemovePlant → Destroy → UI 置空），
-        //所以后面刷新 UI 必须用 ?.，否则就是空引用
-        List<Plant> keys = new(applied.Keys);
-
-        foreach (Plant p in keys)
-        {
-            if (p == null || p.UI == null) continue;
-            if (!applied.TryGetValue(p, out int value)) continue;
-
-            p.relicCoinBonus -= value;
-            p.UI?.UpdateInfos();      //可能已经被上面那行连锁弄死了
-        }
-        applied.Clear();
+        //卖掉遗物：撤销本遗物施加的全部加成（已死的植物不用管，销毁时会自己清空）
+        ForEachLivingPlant(p => p.buffs.RemoveAllFrom(this));
     }
 
     private void OnPlanted(PlantPlantedEventArgs e) => Refresh();
 
     private void OnMoved(PlantMovedEventArgs e) => Refresh();
 
+    private void OnSpecialNameChanged(PlantSpecialNameChangedEventArgs e) => Refresh();
+
     private void OnPlantDeath(PlantDeathEventArgs e)
     {
-        //死掉的植物不用还原，直接从记录里移除
-        if (e.plant != null) applied.Remove(e.plant);
-
         //死掉一株蘑菇会让周围少 1 点加成，需要重算
         Refresh();
     }
@@ -126,8 +110,6 @@ public class EnokiMushroomRelic : Relic
         var mp = MainPlaying.Instance;
         if (mp == null || mp.plants == null) return;
 
-        //1) 算出每株「现在应该加多少」
-        Dictionary<Plant, int> should = new();
         for (int y = 0; y < mp.size; y++)
         {
             for (int x = 0; x < mp.size; x++)
@@ -135,39 +117,14 @@ public class EnokiMushroomRelic : Relic
                 Plant p = mp.plants[y][x];
                 if (p == null || p.UI == null) continue;
 
-                should[p] = CountAdjacentMushrooms(x, y) * CoinBonusPerMushroom;
+                //目标层数 = 相邻蘑菇数；按差值增减，Add/Remove 内部会刷新 UI 并检查成熟
+                int want = CountAdjacentMushrooms(x, y) * CoinBonusPerMushroom;
+                int have = p.buffs.GetStack(BuffType.EnokiMushroomGain, this);
+
+                if (want == have) continue;
+
+                p.buffs.Add(BuffType.EnokiMushroomGain, this, want - have);
             }
-        }
-
-        //2) 已死/已离场的植物：从记录里清掉（不还原）
-        List<Plant> gone = null;
-        foreach (var kv in applied)
-        {
-            if (kv.Key == null || kv.Key.UI == null)
-            {
-                gone ??= new List<Plant>();
-                gone.Add(kv.Key);
-            }
-        }
-        if (gone != null)
-        {
-            foreach (Plant p in gone) applied.Remove(p);
-        }
-
-        //3) 按差值调整
-        foreach (var kv in should)
-        {
-            Plant p = kv.Key;
-            int want = kv.Value;
-            int have = applied.TryGetValue(p, out int v) ? v : 0;
-
-            if (want == have) continue;
-
-            //relicCoinBonus 的 setter 自带保底 0，加减都安全
-            p.relicCoinBonus += want - have;
-            applied[p] = want;
-
-            p.UI?.UpdateInfos();
         }
     }
 

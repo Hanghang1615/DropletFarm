@@ -20,7 +20,7 @@ public class SpiderLilyPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{Coin}金币，然后自身死亡；本行本列的其他花类植物金币值+{CoinBonus}并成熟{MatureTimes}次。";
+        $"成熟时获得{coin}金币，然后自身死亡；本行本列的其他花类植物金币值+{CoinBonus}并成熟{MatureTimes}次。";
 
     public override void Maturing()
     {
@@ -34,10 +34,10 @@ public class SpiderLilyPlant : Plant
         var mp = MainPlaying.Instance;
 
         //先发钱（此时未加成自己，与描述一致：不含自己）
-        GainCoin(Coin);
-        UI.SummonCoinNumber(Coin);
+        GainCoin(coin);
+        UI.SummonCoinNumber(coin);
         water = 0;
-        tempCoinBonus = 0;
+        ClearPerMatureBonuses();
         UI?.UpdateInfos();
 
         //收集「本行 + 本列」的其他花类植物
@@ -76,9 +76,8 @@ public class SpiderLilyPlant : Plant
             //前面的成熟可能已经把它弄死了（例如它也是彼岸花）
             if (p == null || p.UI == null) continue;
 
-            //金币值 +2（永久，写基础 coin）
-            p.coin += CoinBonus;
-            p.UI.UpdateInfos();
+            //金币值 +2（永久，每层 +2）
+            p.buffs.Add(BuffType.SpiderLilyGain, this, 1);
         }
 
         //统一成熟（加成先全部落地，再一起成熟，避免先成熟的彼岸花把后面的目标提前弄没）

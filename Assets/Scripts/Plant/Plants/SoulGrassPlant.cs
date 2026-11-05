@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// 吸魂草：草类，金色品质，价格35，成长值8，金币值8<br/>
-/// 场上任意草类植物死亡时立即成熟一次；场上出现新的草类植物时自己生长1次
+/// <b>场上任意草类植物死亡或新出现时，自己立即成熟一次</b>（死亡 / 出现两种时机效果一致）
 /// </summary>
 public class SoulGrassPlant : Plant
 {
@@ -13,7 +13,7 @@ public class SoulGrassPlant : Plant
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。场上任意草类植物死亡时立即成熟；场上新出现草类植物时生长1次。";
+    public override string Description => $"成熟时获得{coin}金币。场上任意草类植物死亡或新出现时，自身立即成熟。";
 
     public override void Summon()
     {
@@ -51,7 +51,7 @@ public class SoulGrassPlant : Plant
     }
 
     /// <summary>
-    /// 有新草类植物出现（种下/繁殖/变形/原地替换）：自己生长1次
+    /// 有新草类植物出现（种下/繁殖/变形/原地替换）：自己立即成熟一次
     /// </summary>
     private void OnGrassPlanted(PlantPlantedEventArgs e)
     {
@@ -61,8 +61,10 @@ public class SoulGrassPlant : Plant
         if (planted == null || planted == this) return;
         if (!IsGrass(planted)) return;
 
-        //不算玩家浇水（不是玩家手动浇出来的），走 WaterOnce 是为了共用「否决 / 30次上限 / 成熟」逻辑
-        WaterOnce(false);
+        //已经到今日成熟上限就不再触发（与 WaterOnce / 死亡分支的判定保持一致）
+        if (!HasMatureQuota) return;
+
+        Maturing();
     }
 
     private static bool IsGrass(Plant p)

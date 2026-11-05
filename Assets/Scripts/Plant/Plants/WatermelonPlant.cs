@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,7 +10,7 @@ public class WatermelonPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{Coin}金币，额外获得等同于当前剩余水滴数量的金币（当前额外+{GetExtraCoin()}¥）。";
+        $"成熟时获得{coin}金币，额外获得等同于当前剩余水滴数量的金币（当前额外+{GetExtraCoin()}¥）。";
 
     /// <summary>
     /// 成熟时额外获得的金币数 = 当前剩余水滴数量（保底 0）<br/>
@@ -34,10 +34,10 @@ public class WatermelonPlant : Plant
         MatureCount++;
 
         int extCoin = GetExtraCoin();
-        GainCoin(Coin + extCoin);
-        UI.SummonCoinNumber(Coin + extCoin);
+        GainCoin(coin + extCoin);
+        UI.SummonCoinNumber(coin + extCoin);
         water = 0;
-        tempCoinBonus = 0;
+        ClearPerMatureBonuses();
         UI.UpdateInfos();
 
         PlantMaturingEventArgs e = new() { plant = this };

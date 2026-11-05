@@ -202,20 +202,44 @@ public class RelicUIControl : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
     /// <summary>
     /// 在遗物格子左侧飘一个水数字（和植物被浇水时的动画一样，蓝色）<br/>
-    /// 基准位置附近随机抖一下，连续触发时不会完全重叠
+    /// <b>不立即生成物体</b>：只累加到缓冲区，等 <see cref="FlushNumbers"/> 合并生成
     /// </summary>
     public void SummonWaterNumber(int number)
     {
-        SummonNumber(number, WaterNumberColor, 0f, RandomNumberJitter());
+        pendingWater += number;
     }
 
     /// <summary>
     /// 在遗物格子左侧飘一个金币数字（和植物成熟时的动画一样，黄色）<br/>
-    /// 基准位置附近随机抖一下，连续触发时不会完全重叠
+    /// <b>不立即生成物体</b>：只累加到缓冲区，等 <see cref="FlushNumbers"/> 合并生成
     /// </summary>
     public void SummonCoinNumber(int number)
     {
-        SummonNumber(number, CoinNumberColor, CoinNumberYOffset, RandomNumberJitter());
+        pendingCoin += number;
+    }
+
+    /// <summary>本帧累积待飘的水数</summary>
+    private int pendingWater;
+
+    /// <summary>本帧累积待飘的金币数</summary>
+    private int pendingCoin;
+
+    /// <summary>
+    /// 把累积的飘字真正生成出来<br/>
+    /// <b>为什么要合批：</b>「成长基金」这类遗物每次非玩家生长都会飘一次，
+    /// 一次浇水风暴里几百次 <c>Instantiate</c> 会直接把帧卡死。
+    /// </summary>
+    public void FlushNumbers()
+    {
+        if (pendingWater == 0 && pendingCoin == 0) return;
+
+        int water = pendingWater;
+        int coin = pendingCoin;
+        pendingWater = 0;
+        pendingCoin = 0;
+
+        if (water != 0) SummonNumber(water, WaterNumberColor, 0f, RandomNumberJitter());
+        if (coin != 0) SummonNumber(coin, CoinNumberColor, CoinNumberYOffset, RandomNumberJitter());
     }
 
     /// <summary>
@@ -245,6 +269,23 @@ public class RelicUIControl : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         Text text = textObj.GetComponent<Text>();
         text.color = color;
         text.text = number < 0 ? $"{number}" : $"+{number}";
+
+        //和植物飘字一样：数值越大字号越大（基准取预制体原值，最多 3 倍）
+        if (text.fontSize > 0)
+        {
+            int magnitude = Mathf.Abs(number);
+            float progress = Mathf.Clamp01((magnitude - 1f) / 49f);
+            float scale = 1f + progress * 2f;
+
+            text.fontSize = Mathf.RoundToInt(text.fontSize * scale);
+
+            //⚠ 预制体是 Wrap / Truncate，字号一大就会换行再被裁掉（表现为「完全没有飘字」）。
+            //改成双向 Overflow 并按放大倍数撑大矩形。
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+
+            if (scale > 1f) rt.sizeDelta = new Vector2(rt.sizeDelta.x * scale, rt.sizeDelta.y * scale);
+        }
 
         Destroy(textObj, 1f);
     }

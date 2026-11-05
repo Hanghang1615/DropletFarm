@@ -13,7 +13,8 @@ using UnityEngine;
 ///   用 <see cref="Refresh"/> 全场重算：该有标签的补、跑出去/死掉的撤，幂等。<br/>
 /// - 逐个植物记录**本遗物实际补了哪几个标签**（<see cref="tagged"/>），撤的时候只撤这些，
 ///   避免把植物本来就有的流派标签误删。<br/>
-/// - 标签变化会让黄金草/金针菇/花蜜罐等遗物的收益立刻变，所以重算后统一刷 UI。
+/// - 标签变化会让黄金草/金针菇/花蜜罐等遗物的收益立刻变，所以每次改完标签都发布
+///   <see cref="PlantSpecialNameChangedEventArgs"/>，让那些持续型效果自己重算。
 /// </summary>
 public class WantItAllRelic : Relic
 {
@@ -28,14 +29,12 @@ public class WantItAllRelic : Relic
     /// <summary>重算期间场地又变了：本轮结束后再算一次</summary>
     private bool dirty;
 
-    /// <summary>「所有类型」包含的四个流派标签</summary>
-    private static readonly SpecialName[] AllTribes =
-    {
-        SpecialName.Mushroom,
-        SpecialName.Flower,
-        SpecialName.Grass,
-        SpecialName.Fruit,
-    };
+    /// <summary>
+    /// 「所有类型」包含的流派标签<br/>
+    /// 直接取 <see cref="Tribes.AllSpecialNames"/>：以后加新流派会自动跟上
+    /// </summary>
+    private static readonly System.Collections.Generic.IReadOnlyList<SpecialName> AllTribes
+        = Tribes.AllSpecialNames;
 
     public WantItAllRelic() : base(RelicType.WantItAll, "我全都要", 75, Rarity.Golden, isUnique: true)
     {
@@ -71,6 +70,8 @@ public class WantItAllRelic : Relic
         }
 
         //只撤自己补的标签
+        List<Plant> changed = new();
+
         foreach (var kv in tagged)
         {
             Plant p = kv.Key;
@@ -79,9 +80,13 @@ public class WantItAllRelic : Relic
             foreach (var name in kv.Value) p.SpecialNames.Remove(name);
 
             p.UI?.UpdateInfos();
+            changed.Add(p);
         }
 
         tagged.Clear();
+
+        //撤了标签，依赖流派的持续型效果要重算
+        PublishChanged(changed);
 
         mp?.UpdateUIs();
     }
@@ -111,6 +116,10 @@ public class WantItAllRelic : Relic
         }
 
         refreshing = true;
+
+        //收集本次真正被改过标签的植物，循环结束后统一广播
+        HashSet<Plant> changed = new();
+
         try
         {
             const int maxPass = 8;   //防御性上限，避免极端连锁死循环
@@ -119,16 +128,31 @@ public class WantItAllRelic : Relic
             do
             {
                 dirty = false;
-                RefreshOnce();
+                RefreshOnce(changed);
             } while (dirty && ++pass < maxPass);
         }
         finally
         {
             refreshing = false;
         }
+
+        //标签变了：黄金草/金针菇/发光果/巨大果实/超级花肥等持续型效果要自己重算
+        PublishChanged(changed);
     }
 
-    private void RefreshOnce()
+    /// <summary>广播「这些植物的流派标签被改过了」</summary>
+    private static void PublishChanged(ICollection<Plant> changed)
+    {
+        if (changed == null || changed.Count == 0) return;
+
+        var mp = MainPlaying.Instance;
+        if (mp == null) return;
+
+        PlantSpecialNameChangedEventArgs e = new() { plants = new List<Plant>(changed) };
+        mp.eventAggregator.Publish(ref e);
+    }
+
+    private void RefreshOnce(HashSet<Plant> changed)
     {
         var mp = MainPlaying.Instance;
         if (mp == null || mp.plants == null) return;
@@ -163,6 +187,7 @@ public class WantItAllRelic : Relic
                 tagged.Remove(p);
 
                 p.UI?.UpdateInfos();
+                if (added.Count > 0) changed.Add(p);
             }
         }
 
@@ -183,6 +208,7 @@ public class WantItAllRelic : Relic
             tagged[p] = added;
 
             p.UI?.UpdateInfos();
+            if (added.Count > 0) changed.Add(p);
         }
     }
 

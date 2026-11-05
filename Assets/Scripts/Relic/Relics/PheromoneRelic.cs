@@ -3,11 +3,11 @@ using UnityEngine;
 
 /// <summary>
 /// 信息素：蓝色品质，价格30，唯一<br/>
-/// <b>每天开始时，场上每有 2 种不同的果类植物，就随机让 1 株果类植物成熟 1 次（向下取整）</b><br/>
+/// <b>每天开始时，场上每有 1 种不同的果类植物，就随机让 1 株果类植物成熟 1 次</b><br/>
 /// <br/>
 /// 细节：<br/>
 /// - 「不同品种」按 `HashSet<PlantType>` 统计（同种多株只算 1 种）。<br/>
-/// - 触发次数 = `Mathf.FloorToInt(品种数 / 2)`，每次**独立随机**挑一株果类（可能重复选中同一株）。<br/>
+/// - 触发次数 = 品种数（按 <see cref="TypesPerTrigger"/> 均分），每次**独立随机**挑一株果类（可能重复选中同一株）。<br/>
 /// - 「成熟 1 次」= 直接调 <see cref="Plant.Maturing"/>（会真发钱、发成熟事件、可能连锁）。<br/>
 /// - 每轮都重新筛存活果类：上一轮可能把它弄死了；也遵守 `MatureLimitPerDay`。<br/>
 /// - 「花之痴迷」会让全场算花类但不影响果类，所以不会干扰本遗物。
@@ -15,7 +15,7 @@ using UnityEngine;
 public class PheromoneRelic : Relic
 {
     /// <summary>每多少种果类触发一次</summary>
-    private const int TypesPerTrigger = 2;
+    private const int TypesPerTrigger = 1;
 
     public PheromoneRelic() : base(RelicType.Pheromone, "信息素", 30, Rarity.Blue, isUnique: true)
     {

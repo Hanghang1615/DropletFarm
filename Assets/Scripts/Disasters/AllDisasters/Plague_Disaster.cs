@@ -1,8 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Plague_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Plague;
+
     public override string DisasterName => "瘟疫";
     public override string Description => "立即随机死亡2个非白色植物";
     public override bool IsInstant => true;

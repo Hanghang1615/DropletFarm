@@ -1,16 +1,16 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class TallGrassPlant : Plant
 {
-    public TallGrassPlant() : base(name: "高草丛", PlantType.TallGrass, growthTime: 3, coin: 3, price: 15, rarity: Rarity.Blue)
+    public TallGrassPlant() : base(name: "高草丛", PlantType.TallGrass, growthTime: 3, coin: 4, price: 15, rarity: Rarity.Blue)
     {
         SpecialNames.Add(SpecialName.Grass);
     }
 
     public override string Description =>
-        $"成熟时获得{Coin}金币，额外获得等同于场上草类植物总数的金币（含自己，当前额外+{CountFieldGrass()}¥）。";
+        $"成熟时获得{coin}金币，额外获得等同于场上草类植物总数的金币（含自己，当前额外+{CountFieldGrass()}¥）。";
 
     public override void Maturing()
     {
@@ -23,11 +23,11 @@ public class TallGrassPlant : Plant
 
         int grassCount = CountFieldGrass();
 
-        int totalGain = Coin + grassCount;
+        int totalGain = coin + grassCount;
         GainCoin(totalGain);
         UI.SummonCoinNumber(totalGain);
         water = 0;
-        tempCoinBonus = 0;
+        ClearPerMatureBonuses();
         UI.UpdateInfos();
 
         PlantMaturingEventArgs e = new() { plant = this };

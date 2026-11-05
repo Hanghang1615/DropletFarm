@@ -22,6 +22,7 @@ public class PlantFactory
     /// 4. 花类<br/>
     /// 5. 草类<br/>
     /// 6. 果类<br/>
+    /// 7. 兰类<br/>
     /// 每组内部按 绿 → 蓝 → 金 排列。新增植物时请插到对应组的对应稀有度位置。
     /// </summary>
     public Plant GetPlant(PlantType type)
@@ -95,6 +96,18 @@ public class PlantFactory
             PlantType.EggYolkFruit => new EggYolkFruitPlant(),        // 蛋黄果   金
             PlantType.DragonPalaceFruit => new DragonPalaceFruitPlant(), // 龙宫果 金
 
+            // ================= 兰类 =================
+            PlantType.SpringOrchid => new SpringOrchidPlant(),        // 春兰     绿
+            PlantType.SlipperOrchid => new SlipperOrchidPlant(),      // 兜兰     绿
+            PlantType.NewYearOrchid => new NewYearOrchidPlant(),      // 报岁兰   绿
+            PlantType.RabbitEarOrchid => new RabbitEarOrchidPlant(),  // 兔耳兰   绿
+            PlantType.LongLeafOrchid => new LongLeafOrchidPlant(),    // 长叶兰   绿
+            PlantType.BulbOrchid => new BulbOrchidPlant(),            // 贝母兰   蓝
+            PlantType.ColdOrchid => new ColdOrchidPlant(),            // 寒兰     蓝
+            PlantType.HoodedOrchid => new HoodedOrchidPlant(),        // 鹤顶兰   蓝
+            PlantType.YellowCicadaOrchid => new YellowCicadaOrchidPlant(), // 黄蝉兰 金
+            PlantType.TigerHeadOrchid => new TigerHeadOrchidPlant(), // 虎头兰   金
+
             _ => new CornPlant(),
         };
     }
@@ -110,8 +123,17 @@ public class PlantFactory
         int totalTypes = System.Enum.GetValues(typeof(PlantType)).Length;
         if (count <= 0 || count > totalTypes) return null;
 
-        //按稀有度分组所有PlantType
-        List<PlantType> allTypes = System.Enum.GetValues(typeof(PlantType)).Cast<PlantType>().ToList();
+        //按稀有度分组所有PlantType（先过一遍「本局流派」筛选）
+        List<PlantType> allTypes = System.Enum.GetValues(typeof(PlantType))
+            .Cast<PlantType>()
+            .Where(ContentFilter.Allows)
+            .ToList();
+
+        //理论上不会发生（无流派植物永远通过），兜底：筛选后连 count 种都凑不齐时退回全量
+        if (allTypes.Count < count)
+        {
+            allTypes = System.Enum.GetValues(typeof(PlantType)).Cast<PlantType>().ToList();
+        }
         Dictionary<Rarity, List<PlantType>> poolByRarity = new()
         {
             { Rarity.White, new List<PlantType>() },

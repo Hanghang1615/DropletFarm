@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// 盼金莲：金色品质，无流派，售价45，成长值10，金币值5<br/>
 /// <list type="bullet">
-/// <item><b>每天第一次成熟时</b>：让场上**随机另一株**植物的获取金币数**翻倍**（永久，直接乘在基础 coin 上）。</item>
+/// <item><b>每天第一次成熟时</b>：让场上**随机另一株**植物的获取金币数**翻倍**（永久，走 <see cref="BuffType.GoldenLotusGain"/>：按目标当前金币值加等量层数）。</item>
 /// <item><b>每天结束时若当天没成熟过则死亡</b>（刚种下的当天也照此判定，不豁免）。</item>
 /// <item>第 1 次成熟时场上没有其他植物：跳过翻倍，其它一切正常（仍然算「今天已成熟过」，不会当天枯死）。</item>
 /// </list>
@@ -23,7 +23,7 @@ public class GoldenLotusPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{Coin}金币。每天第一次成熟时，使场上随机另一株植物获取金币数永久翻倍。每天结束时若当天未成熟过则死亡。";
+        $"成熟时获得{coin}金币。每天第一次成熟时，使场上随机另一株植物获取金币数永久翻倍。每天结束时若当天未成熟过则死亡。";
 
     public override void Summon()
     {
@@ -93,11 +93,12 @@ public class GoldenLotusPlant : Plant
 
         Plant target = others[Random.Range(0, others.Count)];
 
-        //永久翻倍基础 coin（遗物/临时加成不受影响，成熟后也不会被清零）
-        //用 long 算再夹一下，避免无尽模式里反复翻倍把 int 撑到溢出后突然变 0
-        long doubled = (long)target.coin * 2;
-        target.coin = (int)Mathf.Min(doubled, int.MaxValue / 4);
+        //永久翻倍：给目标加「等同于它当前金币值」的层数 → 总值变 2 倍
+        //用 long 算再夹一下，避免无尽模式里反复翻倍把 int 撑到溢出
+        int add = (int)System.Math.Min((long)target.coin.Value(), int.MaxValue / 8);
+        if (add <= 0) return;   //目标金币为 0：翻倍没有意义
 
-        target.UI?.UpdateInfos();
+        //Add 内部会刷 UI，并按新成长值检查「水够就成熟」
+        target.buffs.Add(BuffType.GoldenLotusGain, this, add);
     }
 }

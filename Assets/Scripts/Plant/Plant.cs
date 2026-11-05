@@ -1,96 +1,94 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
-using System.Data;
 using UnityEngine;
 
 public class Plant
 {
     public string name;
     /// <summary>
-    /// 生长值
+    /// 生长值（带加成层）<br/>
+    /// <b>基础值写 <c>growthTime.baseValue</c></b>；Buff 等临时效果往加成层里写，
+    /// 读取时一律用 <see cref="Data.Value"/>（或直接参与运算，运算符已重载）
     /// </summary>
-    public int growthTime;
-    /// <summary>
-    /// 当前生长值
-    /// </summary>
+    public Data growthTime;
+    /// <summary>当前生长值</summary>
     public int water;
-    private int _coin;
-    private int _tempCoinBonus = 0;
-    private int _relicCoinBonus = 0;
-    private int _dailyCoinBonus = 0;
 
     /// <summary>
-    /// 成熟时获得的金币数量（基础值）<br/>
-    /// **最低 0，永远不会是负数**：setter 会夹住，所以任何地方直接 `plant.coin -= x` 也不会扣成负的
+    /// 成熟时获得的金币数量（最终值，已保底 0）<br/>
+    /// <b>基础值写 <c>coin.baseValue</c></b>；Buff、遗物等一切加成都往加成层里写，
+    /// 读的时候直接用 <c>coin</c>（隐式转 int）或 <c>coin.Value()</c>
     /// </summary>
-    public int coin
+    public Data coin;
+
+    // 两个加成槽的「来源」标识：每株植物有自己的 coin 实例，静态常量不会串台
+    private static readonly object TempCoinSource = new();
+
+    /// <summary>
+    /// 归因遗物辅助收益的回调（每株植物一个，避免每次成熟都分配闭包）
+    /// </summary>
+    private readonly System.Action<object, int> assistSink;
+
+    /// <summary>
+    /// 本次成熟是否真的发过钱（<see cref="GainCoin"/> 被调过）<br/>
+    /// 用来在 <see cref="ClearPerMatureBonuses"/> 里决定要不要归因 ——
+    /// 吞金蔓这类「成熟但不发钱」的植物不该把遗物的功劳记上
+    /// </summary>
+    private bool paidCoinThisMature;
+
+    private int GetCoinBonus(object source) => coin.Get(DataLayer.PostMulAdd, source);
+
+    /// <summary>让某个槽等于 <paramref name="value"/>（自动夹到 ≥0，差值写进 coin 的加成层）</summary>
+    private void SetCoinBonus(object source, int value)
     {
-        get { return _coin; }
-        set
-        {
-            int clamped = Mathf.Max(value, 0);
-            if (clamped == _coin) return;   //没变化就不通知，避免无意义的重入
-            _coin = clamped;
-            OnCoinChanged();
-        }
+        int delta = Mathf.Max(value, 0) - GetCoinBonus(source);
+        if (delta != 0) coin.Add(DataLayer.PostMulAdd, source, delta);
     }
 
     /// <summary>临时金币加成（成熟后清零），最低 0</summary>
     public int tempCoinBonus
     {
-        get { return _tempCoinBonus; }
-        set
-        {
-            int clamped = Mathf.Max(value, 0);
-            if (clamped == _tempCoinBonus) return;
-            _tempCoinBonus = clamped;
-            OnCoinChanged();
-        }
+        get { return GetCoinBonus(TempCoinSource); }
+        set { SetCoinBonus(TempCoinSource, value); }
     }
 
     /// <summary>
-    /// 遗物提供的永久金币加成（不计入 tempCoinBonus，成熟后不会被清零），最低 0
-    /// </summary>
-    public int relicCoinBonus
-    {
-        get { return _relicCoinBonus; }
-        set
-        {
-            int clamped = Mathf.Max(value, 0);
-            if (clamped == _relicCoinBonus) return;
-            _relicCoinBonus = clamped;
-            OnCoinChanged();
-        }
-    }
-
-    /// <summary>
-    /// **当天有效**的金币加成：不会在成熟时被清零（和 tempCoinBonus 的区别就在这里），<br/>
-    /// 由具体植物（如蛋黄果）在每天开始时自己清零。最低 0
-    /// </summary>
-    public int dailyCoinBonus
-    {
-        get { return _dailyCoinBonus; }
-        set
-        {
-            int clamped = Mathf.Max(value, 0);
-            if (clamped == _dailyCoinBonus) return;
-            _dailyCoinBonus = clamped;
-            OnCoinChanged();
-        }
-    }
-
-    /// <summary>
-    /// 金币相关的三个值（coin / tempCoinBonus / relicCoinBonus）任意一个发生变化后调用<br/>
+    /// 金币相关的值发生变化后调用（由 <see cref="Data.OnChanged"/> 挂上来）<br/>
     /// 供子类对「获取金币数变了」做出反应（例如狗尾草：获取金币数降到 0 就枯死）<br/>
-    /// **注意**：构造函数里赋值 coin 时就会触发一次，所以重写实现必须能容忍 UI 为 null、自身字段尚未初始化的情况
+    /// **注意**：重写实现必须能容忍 UI 为 null、自身字段尚未初始化的情况
     /// </summary>
     protected virtual void OnCoinChanged() { }
 
+    // ==================================================================
+    // Buff 标记（格子上的 ● ）
+    // ==================================================================
+
+    /// <summary>金币被 Buff 改过时的标记</summary>
+    public string CoinBuffTag => BuildBuffTag(coin.Value(), coin.baseValue, growthValueIsGood: false);
+
+    /// <summary>成长值被 Buff 改过时的标记</summary>
+    public string GrowthBuffTag => BuildBuffTag(growthTime.Value(), growthTime.baseValue, growthValueIsGood: true);
+
     /// <summary>
-    /// 成熟时获得的金币数量（修正后）<br/>
-    /// 各项加成各自已经保底 0，这里再夹一次作为最后防线，保证成熟不会出现负收益
+    /// 生成格子数值后面的圆点标记：<b>没有 Buff 改动该属性时返回空串</b><br/>
+    /// <paramref name="growthValueIsGood"/>：成长值方向相反（越低越容易成熟），所以 -N 是绿、+N 是红
     /// </summary>
-    public int Coin => Mathf.Max(coin + tempCoinBonus + relicCoinBonus + dailyCoinBonus, 0);
+    private static string BuildBuffTag(int current, int baseValue, bool growthValueIsGood)
+    {
+        if (current == baseValue) return "";
+
+        bool good = growthValueIsGood ? current < baseValue : current > baseValue;
+        string hex = good ? BuffManager.GoodColorHex : BuffManager.BadColorHex;
+
+        return $"<color={hex}>●</color>";
+    }
+
+    /// <summary>
+    /// 本植物的 Buff 管理器（每株各一个）<br/>
+    /// <b>Buff 只写增量层，不碰基础值</b>，最终数值由 getter 现算，所以撤销永远精确
+    /// </summary>
+    public BuffManager buffs { get; private set; }
+
     /// <summary>
     /// 购买价格
     /// </summary>
@@ -127,11 +125,12 @@ public class Plant
         SpecialName.Flower,
         SpecialName.Mushroom,
         SpecialName.Fruit,
+        SpecialName.Orchid,
     };
 
     /// <summary>
     /// 流派标签文本：单个是「花类」，多个用分号连接「草类;花类」，<br/>
-    /// 四个流派全带（花草菇果 / 我全都要）时统一简写成「所有类」；<br/>
+    /// 所有流派全带（融合植物 / 我全都要）时统一简写成「所有类」；<br/>
     /// 没有流派标签（玉米等）返回空字符串
     /// </summary>
     public string TypeLabel
@@ -149,7 +148,7 @@ public class Plant
 
             if (parts.Count == 0) return "";
 
-            //四类全有就简化，否则拼出来太长
+            //所有流派全有就简化，否则拼出来太长
             if (parts.Count == TribeDisplayOrder.Length) return "所有类";
 
             return string.Join(";", parts);
@@ -157,7 +156,7 @@ public class Plant
     }
 
     /// <summary>
-    /// 带流派标签的显示名，如「(花类)昙花」「(草类;花类)死亡草」「(所有类)花草菇果」<br/>
+    /// 带流派标签的显示名，如「(花类)昙花」「(草类;花类)死亡草」「(所有类)融合植物」<br/>
     /// 没有标签时就是原名
     /// </summary>
     public string DisplayName
@@ -178,6 +177,7 @@ public class Plant
             case SpecialName.Grass: return "草类";
             case SpecialName.Mushroom: return "菇类";
             case SpecialName.Fruit: return "果类";
+            case SpecialName.Orchid: return "兰类";
             default: return "";
         }
     }
@@ -217,7 +217,7 @@ public class Plant
     /// </summary>
     public const string MatureLimitHint = "<color=#FF0000>(已达到每日成熟上限!)</color>";
 
-    virtual public string Description => $"成熟时获得{Coin}金币。";
+    virtual public string Description => $"成熟时获得{coin}金币。";
 
     /// <summary>
     /// 界面上展示的描述（Tooltip 用）<br/>
@@ -241,10 +241,21 @@ public class Plant
 
     public Plant(string name, PlantType type, int growthTime, int coin, int price, int water = 0, Rarity rarity = Rarity.Green)
     {
+        //⚠ 必须最先建：下面给 coin 赋值会触发 OnCoinChanged，子类重写里可能读 coin → 读 buffs
+        buffs = new BuffManager(this);
+
+        //归因回调（不捕获任何东西，只是把方法做成委托，避免每次成熟都分配闭包）
+        assistSink = HandleCoinContribution;
+
         this.name = name;
         this.type = type;
-        this.growthTime = growthTime;
-        this.coin = coin;
+
+        //金币变化要通知子类（狗尾草之类靠它做连锁反应）；保底 0，所以 "{"成熟不会出现负收益
+        this.coin = new Data(coin) { minValue = 0, OnChanged = OnCoinChanged };
+
+        //成长值保底 1：减益 Buff 不能把它压到 0，否则会一直「水够 → 立即成熟」
+        this.growthTime = new Data(growthTime) { minValue = 1 };
+
         this.price = price;
         this.water = water;
         this.rarity = rarity;
@@ -262,7 +273,7 @@ public class Plant
         int applied = Mathf.Min(amount, growthTime - 1);
         if (applied <= 0) return 0;
 
-        growthTime -= applied;
+        growthTime.baseValue -= applied;
 
         //减少成长值后，当前水量可能已经够了 → 成熟一次
         CheckMatureAfterGrowthTimeReduced();
@@ -271,8 +282,13 @@ public class Plant
     }
 
     /// <summary>
-    /// 成长值降低后调用：若当前水量已达到（或超过）新的成长值，立即成熟一次<br/>
-    /// 成熟会把 water 清零，所以最多只成熟一次
+    /// 成长值可能变化之后调用：若当前水量已达到（或超过）新的成长值，立即成熟一次<br/>
+    /// 成熟会把 water 清零，所以最多只成熟一次<br/>
+    /// <br/>
+    /// <b>两个调用方：</b><br/>
+    /// · <see cref="ReduceGrowthTime"/>（直接扣基础成长值）；<br/>
+    /// · <see cref="BuffManager"/> 增删 Buff 后（光环减成长值时，早先浇的水可能已经够了）。<br/>
+    /// 成长值<b>变大</b>时这里必然不成立（水只会更不够），直接 return，所以可以无脑调。
     /// </summary>
     public void CheckMatureAfterGrowthTimeReduced()
     {
@@ -295,11 +311,11 @@ public class Plant
     {
         if (amount <= 0) return 0;
 
-        //coin 的 setter 本身就保底 0，这里再取 Min 是为了得到"实际扣减量"给调用方记账
-        int applied = Mathf.Min(amount, coin);
+        //coin 最终值保底 0，这里取 Min 是为了得到“实际扣减量”给调用方记账
+        int applied = Mathf.Min(amount, coin.Value());
         if (applied <= 0) return 0;
 
-        coin -= applied;
+        coin.baseValue -= applied;
         return applied;
     }
 
@@ -312,13 +328,14 @@ public class Plant
     /// 让植物生长1次<br/>
     /// 返回本次是否真的生长了：可能被每日成熟上限拦住，或被订阅 PlantWateredEventArgs 的效果否决（如遗物「汇流」）
     /// </summary>
-    /// <param name="isPlayerWater">
-    /// 是不是玩家自己浇的水。<b>只有非玩家浇水才会计入报告的「生长排行」</b>
+    /// <param name="waterFrom">
+    /// 这次生长的<b>水来源</b>（玩家 / 蘑菇 / 滋养，可多个同时成立）。<br/>
+    /// 什么都不传 = 纯系统来源（灾难逼迫成长等）。<b>只有非玩家浇水才会计入报告的「生长排行」</b>
     /// </param>
     /// <param name="source">
     /// 造成这次生长的植物 / 遗物（报告归属用）。玩家浇水、灾难逼迫生长等都传 null
     /// </param>
-    virtual public bool WaterOnce(bool isPlayerWater, object source = null)
+    virtual public bool WaterOnce(WaterSource waterFrom = default, object source = null)
     {
         //已经从场上移除了（销毁时 UI 会被置空）：浇水队列里可能还留着它，直接忽略
         if (UI == null) return false;
@@ -330,7 +347,7 @@ public class Plant
         }
 
         //生长前事件：订阅者可以把 CanWater 置 false，否决这次生长
-        PlantWateredEventArgs e = new() { plant = this, isPlayerWater = isPlayerWater };
+        PlantWateredEventArgs e = new() { plant = this, water = waterFrom };
         MainPlaying.Instance.eventAggregator.Publish(ref e);
 
         //被否决，或订阅者顺手把植物弄死了（Destroy 会把 UI 置空）
@@ -340,13 +357,20 @@ public class Plant
         UI.SummonWaterNumber(1);
 
         //图鉴报告：非玩家浇水 + 有明确源头，才计入「生长排行」
-        if (!isPlayerWater && source != null) GameStats.AddGrowth(source, this);
+        if (!waterFrom.isPlayerWater && source != null) GameStats.AddGrowth(source, this);
 
         //生长成功事件（在判定成熟前发布，成熟的那一次也算一次生长）
-        PlantGrewEventArgs grewEvent = new() { plant = this, isPlayerWater = isPlayerWater };
+        PlantGrewEventArgs grewEvent = new() { plant = this, water = waterFrom };
         MainPlaying.Instance.eventAggregator.Publish(ref grewEvent);
 
         //订阅者可能把植物弄死了（Destroy 会把 UI 置空），先确认还活着
+        if (UI == null) return true;
+
+        //娇贵一类：成长后回调（可能掉层，进而改数值 → 可能当场成熟）
+        //把水来源传下去：「滋养」浇水不会让娇贵掉层
+        buffs?.NotifyOwnerGrew(waterFrom);
+
+        //回调里同样可能把植物弄死 / 弄成熟
         if (UI == null) return true;
 
         if (water >= growthTime)
@@ -362,6 +386,29 @@ public class Plant
         return true;
     }
 
+    /// <summary>
+    /// 成熟收尾：清掉所有「只对本次成熟有效」的加成<br/>
+    /// = <see cref="tempCoinBonus"/> 槽清空 + 移除 <see cref="Buff.ClearOnMature"/> 为 true 的 Buff<br/>
+    /// <br/>
+    /// <b>⚠ 所有重写了 <see cref="Maturing"/> 且不调 base 的植物，都必须调这个方法</b>，
+    /// 否则 <c>tempCoinBonus</c> 会被清、而 Buff 层数会一直挂着（试水时踩到过）<br/>
+    /// <br/>
+    /// 另外这里也是<b>遗物辅助收益的唯一归因点</b>：本方法是「一次成熟」必经且只过一次的位置，
+    /// 放在这里可以避免星星果那种「一次成熟发两笔钱」被重复统计。
+    /// </summary>
+    protected void ClearPerMatureBonuses()
+    {
+        //⚠ 必须在清加成之前归因：这时 coin 里还是本次实际发钱用的那套加成
+        if (paidCoinThisMature)
+        {
+            paidCoinThisMature = false;
+            AttributeRelicAssistedCoin();
+        }
+
+        coin.Remove(DataLayer.PostMulAdd, TempCoinSource);
+        buffs?.RemovePerMature();
+    }
+
     virtual public void Maturing()
     {
         if (MatureCount > MatureLimitPerDay)
@@ -370,12 +417,12 @@ public class Plant
             return;
         }
         MatureCount++;
-        GainCoin(Coin);
-        UI.SummonCoinNumber(Coin);
+        GainCoin(coin);
+        UI.SummonCoinNumber(coin);
         water = 0;
 
         //清空临时加成会触发 OnCoinChanged，子类可能在这里把植物弄死（如狗尾草），所以后面统一用 ?.
-        tempCoinBonus = 0;
+        ClearPerMatureBonuses();
         UI?.UpdateInfos();
 
         PlantMaturingEventArgs e = new() { plant = this };
@@ -389,11 +436,46 @@ public class Plant
     /// </summary>
     protected void GainCoin(int amount)
     {
+        //标记「这次成熟确实发过钱」：归因放在 ClearPerMatureBonuses 里做，
+        //那里是**每次成熟只走一次**的锚点（星星果这类一次成熟会发两笔钱，放在这里会重复计）
+        paidCoinThisMature = true;
+
         if (amount <= 0) return;
 
         if (MainPlaying.Instance != null) MainPlaying.Instance.coin += amount;
 
         GameStats.AddPlantCoin(type, amount);
+    }
+
+    /// <summary>
+    /// 把本次收成里<b>由遗物加成造成的那部分金币</b>记到对应遗物头上<br/>
+    /// <br/>
+    /// <b>为什么能算出来</b>：<see cref="Data"/> 的加成层本来就是「来源 → 数值」记账，
+    /// 而加成 <see cref="Buff"/> 又带 <see cref="Buff.source"/>（施加者）。
+    /// 所以只要遍历 <see cref="coin"/> 的加成层，就能知道「这几点是哪个遗物加的」。<br/>
+    /// <br/>
+    /// <b>规则（用户 2026-11-05 定的）：</b><br/>
+    /// · 只记<b>正贡献</b>（诅咒扣钱不算遗物的负收益）；<br/>
+    /// · 被诅咒压到 0 也照记 —— 遗物确实让每笔收成多了这几点；<br/>
+    /// · <b>只记不扣</b>：植物自己的收益照常全额算给植物，不从它身上分走一部分。
+    /// </summary>
+    private void AttributeRelicAssistedCoin()
+    {
+        coin.ForEachContribution(DataLayer.PostMulAdd, assistSink);
+    }
+
+    /// <summary>
+    /// <see cref="AttributeRelicAssistedCoin"/> 的回调（做成字段复用，避免每次成熟都分配闭包）
+    /// </summary>
+    private void HandleCoinContribution(object source, int delta)
+    {
+        if (delta <= 0) return;
+
+        //加成层的键是 Buff 实例，Buff.source 才是施加它的遗物
+        if (!(source is Buff buff)) return;
+        if (!(buff.source is Relic relic)) return;
+
+        relic.RecordAssistedCoin(delta);
     }
 
     /// <summary>
@@ -419,8 +501,12 @@ public class Plant
     /// <summary>植物被铲除/销毁时调用，用于解绑事件、清理资源</summary>
     public virtual void Destroy()
     {
-        //如果全局Tooltip正在显示这株植物，先隐藏掉
-        MainPlaying.Instance?.Tooltip?.HideIfOwner(this);
+        //如果全局Tooltip / Buff 面板正在显示这株植物，先隐藏掉（两个一起关，否则面板会残留）
+        MainPlaying.Instance?.HidePlantDescription(this);
+
+        //⚠ 必须在 UI 置空之前清 Buff：OnRemove 里可能要刷 UI
+        buffs?.Clear();
+
         UI = null;
         PlantDeathEventArgs e = new() { plant = this };
         MainPlaying.Instance.eventAggregator.Publish(ref e);

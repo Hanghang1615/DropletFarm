@@ -48,6 +48,10 @@ public class MainMenu : MonoBehaviour
     /// <summary>教程界面（可留空，会在运行时自动创建并挂到画布上）</summary>
     public TutorialUI Tutorial;
 
+    [Header("=== 流派选择 ===")]
+    [Tooltip("点「开始游戏」时弹出的本局流派选择面板。留空会在运行时自动创建")]
+    public TribeSelectionUI TribeSelection;
+
     [Header("=== 对局报告 ===")]
     [Tooltip("右下角那个小按钮，点了打开报告文件夹。留空会在运行时自动创建")]
     public Button ReportButton;
@@ -87,6 +91,9 @@ public class MainMenu : MonoBehaviour
 
         //新手教程：图鉴正下方的按钮
         SetupTutorial();
+
+        //本局流派选择器（点「开始游戏」时弹出）
+        SetupTribeSelection();
 
         //右下角「对局报告」小按钮
         SetupReportButton();
@@ -160,9 +167,23 @@ public class MainMenu : MonoBehaviour
     }
 
     /// <summary>
-    /// 开始游戏：进入对局场景
+    /// 开始游戏：先弹流派选择，确认后才进入对局场景
     /// </summary>
     public void StartGame()
+    {
+        if (TribeSelection == null)
+        {
+            //没搭出来（极端情况）就直接进对局，不让玩家卡在主界面
+            Debug.LogWarning("[流派] 选择器不存在，直接开始游戏");
+            LoadGameScene();
+            return;
+        }
+
+        TribeSelection.Open(LoadGameScene);
+    }
+
+    /// <summary>真正加载对局场景</summary>
+    private void LoadGameScene()
     {
         string scene = string.IsNullOrEmpty(gameSceneName)
             ? GameSettings.GameSceneName
@@ -276,6 +297,34 @@ public class MainMenu : MonoBehaviour
     public void TutorialButtonOnClick()
     {
         Tutorial?.Open();
+    }
+
+    // ==================================================================
+    // 流派选择
+    // ==================================================================
+
+    /// <summary>
+    /// 搭建流派选择器：确保 <see cref="TribeSelectionUI"/> 存在并挂到主界面画布上
+    /// </summary>
+    private void SetupTribeSelection()
+    {
+        RectTransform canvasRoot = FindCanvasRoot();
+        if (canvasRoot == null)
+        {
+            Debug.LogWarning("[流派] 场景里找不到 Canvas，选择器无法创建");
+            return;
+        }
+
+        if (TribeSelection == null) TribeSelection = FindObjectOfType<TribeSelectionUI>(includeInactive: true);
+
+        if (TribeSelection == null)
+        {
+            GameObject go = new GameObject("TribeSelectionUI");
+            go.transform.SetParent(transform, false);
+            TribeSelection = go.AddComponent<TribeSelectionUI>();
+        }
+
+        TribeSelection.EnsureBuilt(canvasRoot);
     }
 
     /// <summary>

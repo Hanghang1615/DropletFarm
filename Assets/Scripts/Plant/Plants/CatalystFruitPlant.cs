@@ -19,7 +19,7 @@ public class CatalystFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币，场上随机一株其他果类植物生长{MinGrowTimes}~{MaxGrowTimes}次（催枝果除外）。";
+    public override string Description => $"成熟时获得{coin}金币，场上随机一株其他果类植物生长{MinGrowTimes}~{MaxGrowTimes}次（催枝果除外）。";
 
     public override void Maturing()
     {
@@ -69,7 +69,7 @@ public class CatalystFruitPlant : Plant
             if (target == null || target.UI == null) break;
 
             //不算玩家浇水，走 WaterOnce 共用「否决 / 30次上限 / 成熟」逻辑
-            target.WaterOnce(false, this);
+            target.WaterOnce(WaterSource.None, this);
         }
     }
 

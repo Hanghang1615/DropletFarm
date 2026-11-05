@@ -15,6 +15,8 @@ using UnityEngine;
 /// </summary>
 public class Mutation_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Mutation;
+
     public override string DisasterName => "变异";
     public override string Description => $"灾难剩余{DisplayRemainDays}天：每天把一株随机非白色植物变为随机绿色植物。";
     public override bool IsInstant => false;

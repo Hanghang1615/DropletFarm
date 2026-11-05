@@ -95,7 +95,7 @@ public class CrossPollinationRelic : Relic
                 if (p == null || p.UI == null) break;
 
                 //不算玩家浇水，走 WaterOnce 共用「否决 / 30次上限 / 成熟」逻辑
-                p.WaterOnce(false, this);
+                p.WaterOnce(WaterSource.None, this);
             }
         }
     }

@@ -16,6 +16,8 @@ using UnityEngine;
 /// </summary>
 public class Possession_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Possession;
+
     public override string DisasterName => "夺舍";
     public override string Description => $"灾难剩余{DisplayRemainDays}天：每天第一株被玩家浇水的非白色植物变为吞金蔓。";
     public override bool IsInstant => false;

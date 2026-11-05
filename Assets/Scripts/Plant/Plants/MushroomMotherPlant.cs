@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,7 +9,7 @@ public class MushroomMotherPlant : Plant
         SpecialNames.Add(SpecialName.Mushroom);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币，周围8格所有其他蘑菇类植物直接成熟（蘑菇妈妈除外）。";
+    public override string Description => $"成熟时获得{coin}金币，周围8格所有其他蘑菇类植物直接成熟（蘑菇妈妈除外）。";
 
     public override void Maturing()
     {

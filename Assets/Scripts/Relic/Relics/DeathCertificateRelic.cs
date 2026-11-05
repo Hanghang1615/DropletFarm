@@ -48,7 +48,7 @@ public class DeathCertificateRelic : Relic
         if (Random.value >= TriggerChance) return;
 
         //死亡时宠物自身的 coin 仍是原值（Destroy 只置空 UI，不清数据）
-        int value = dead.coin;
+        int value = dead.coin.Value();
         if (value <= 0) return;
 
         //注意：此时 dead.UI 已经是 null，不能用 Get4Neighbors 之外的存活判断，
@@ -72,7 +72,7 @@ public class DeathCertificateRelic : Relic
 
         Plant receiver = targets[Random.Range(0, targets.Count)];
 
-        receiver.coin += value;
+        receiver.coin.baseValue += value;
         receiver.UI?.UpdateInfos();       //可能被金币变化连锁弄死了
     }
 

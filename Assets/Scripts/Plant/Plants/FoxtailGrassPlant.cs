@@ -15,7 +15,7 @@ public class FoxtailGrassPlant : Plant
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。每次成熟后自身获取金币数永久-1，获取金币数降到0时枯死。";
+    public override string Description => $"成熟时获得{coin}金币。每次成熟后自身获取金币数永久-1，获取金币数降到0时枯死。";
 
     /// <summary>
     /// 是否正在执行「金币归零 → 枯死」的流程，防止 RemovePlant 过程里的金币变动再次触发
@@ -30,7 +30,7 @@ public class FoxtailGrassPlant : Plant
             return;
         }
 
-        //base 会：MatureCount++、按当前 Coin 发钱、清空水与临时加成、发布成熟事件
+        //base 会：MatureCount++、按当前 coin 发钱、清空水与临时加成、发布成熟事件
         base.Maturing();
 
         //成熟事件里的订阅者可能已经把狗尾草弄没了
@@ -54,17 +54,22 @@ public class FoxtailGrassPlant : Plant
         //还没种到场上，或已经死了
         if (UI == null) return;
 
-        if (Coin > 0) return;
+        if (coin > 0) return;
 
         isDyingBecauseOfNoCoin = true;
         try
         {
             //⚠ 死亡可能被挡下（叶子伞替死 / 塑料植物免死）。
             //那种情况下植物会留在场上，但金币已经是 0 —— 会变成「活着但永远发 0 金币」的僵尸，
-            //而且还占着格子。这里回补 1 点金币，让它继续产出、也避免出现 0 金币的怪状态。
+            //而且还占着格子。这里回补金币，让它继续产出、也避免出现 0 金币的怪状态。
             if (!MainPlaying.Instance.RemovePlant(this))
             {
-                coin = 1;   //触发 OnCoinChanged，但 isDyingBecauseOfNoCoin 已挡住递归
+                //⚠ 必须按**最终值**补，不能固定加 1 点基础值：
+                //身上还挂着负面金币 Buff（贬值 / 枯萎 / 臭臭花光环）时，
+                //baseValue=1 算出来的 Value 依旧会被压成 0，还是僵尸。
+                int deficit = 1 - coin.Value();
+                if (deficit > 0) coin.baseValue += deficit;
+
                 UI?.UpdateInfos();
             }
         }

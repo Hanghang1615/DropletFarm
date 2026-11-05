@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,11 +9,11 @@ public class MagicMushroomPlant: Plant
         SpecialNames.Add(SpecialName.Mushroom);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。自身生长时，场上随机一个非魔力菇植物也生长一次。";
+    public override string Description => $"成熟时获得{coin}金币。自身生长时，场上随机一个非魔力菇植物也生长一次。";
 
-    public override bool WaterOnce(bool isPlayerWater, object source = null)
+    public override bool WaterOnce(WaterSource waterFrom = default, object source = null)
     {
-        bool grew = base.WaterOnce(isPlayerWater, source);
+        bool grew = base.WaterOnce(waterFrom, source);
 
         //自身都没长（到30次上限 / 被遗物否决），就不应该再让别人长
         if (!grew) return false;
@@ -36,7 +36,7 @@ public class MagicMushroomPlant: Plant
         {
             int idx = Random.Range(0, allAlivePlants.Count);
             Plant target = allAlivePlants[idx];
-            mp.EnqueueWaterPlant(target, false, this);
+            mp.EnqueueWaterPlant(target, WaterSource.Mushroom, this);
         }
 
         return true;

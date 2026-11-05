@@ -2,12 +2,14 @@ using UnityEngine;
 
 /// <summary>
 /// 成长基金：蓝色品质，价格35<br/>
-/// 全场每累计 <b>2 次</b>「非玩家浇水的生长」→ 获得1金币
+/// 全场每累计 <b>2 次</b>「<b>蘑菇浇水</b>造成的生长」→ 获得1金币<br/>
+/// <br/>
+/// ⚠ 玩家手动浇水 <b>不算</b>（不是蘑菇浇的）。
 /// </summary>
 public class GrowthFundRelic : Relic
 {
     /// <summary>
-    /// 每累计多少次非玩家浇水的生长，发一次金币
+    /// 每累计多少次蘑菇浇水的生长，发一次金币
     /// </summary>
     private const int GrowthsPerCoin = 2;
 
@@ -17,7 +19,7 @@ public class GrowthFundRelic : Relic
     private const int CoinPerTrigger = 1;
 
     /// <summary>
-    /// 全场累计的「非玩家浇水的生长」次数（跨植物累加，余数会留到下一次）<br/>
+    /// 全场累计的「蘑菇浇水的生长」次数（跨植物累加，余数会留到下一次）<br/>
     /// 只在本次遗物生效期间累计；卖出后重新买回会从 0 开始
     /// </summary>
     private int growthCounter;
@@ -27,7 +29,7 @@ public class GrowthFundRelic : Relic
 
     }
 
-    public override string Description => $"全场每累计{GrowthsPerCoin}次植物生长（非玩家浇水），获得{CoinPerTrigger}金币。";
+    public override string Description => $"全场每累计{GrowthsPerCoin}次植物生长（蘑菇浇水），获得{CoinPerTrigger}金币。";
 
     public override void Activate()
     {
@@ -44,11 +46,12 @@ public class GrowthFundRelic : Relic
     }
 
     /// <summary>
-    /// 累计非玩家浇水的生长次数，每满 GrowthsPerCoin 次发一次金币
+    /// 累计蘑菇浇水的生长次数，每满 GrowthsPerCoin 次发一次金币
     /// </summary>
     private void OnPlantGrew(PlantGrewEventArgs e)
     {
-        if (e.isPlayerWater) return;
+        //只要蘑菇浇水；玩家浇水 / 纯系统来源都不算
+        if (!e.water.isMushroomWater) return;
 
         var mp = MainPlaying.Instance;
         if (mp == null) return;

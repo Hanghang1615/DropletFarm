@@ -45,6 +45,6 @@ public class DampMushroomRelic : Relic
         //直接长1次，且不算玩家浇水：
         //1. 不会触发蘑菇自身的「玩家浇水」效果（伞菇浇邻居、丛菇浇其它丛菇）
         //2. 不会再次发布 PlayerWateredPlantEventArgs，天然不会反复触发本遗物
-        plant.WaterOnce(false, this);
+        plant.WaterOnce(WaterSource.None, this);
     }
 }

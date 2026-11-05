@@ -29,9 +29,10 @@ public class RelicFactory
             RelicType.SmallDroplet => new SmallDropletRelic(),                // 小水滴     绿 15
             RelicType.BotanicalGarden => new BotanicalGardenRelic(),          // 植物园     绿 15
             RelicType.SpaceUtilization => new SpaceUtilizationRelic(),        // 空间利用   绿 10
-            RelicType.GrassRecycling => new GrassRecyclingRelic(),            // 小草回收站 绿 15
+            RelicType.GrassRecycling => new GrassRecyclingRelic(),            // 小草回收站 绿 15 唯一
+            RelicType.Humus => new HumusRelic(),                              // 腐殖土     绿 15 唯一
             RelicType.FlowerDew => new FlowerDewRelic(),                      // 花露       绿 15
-            RelicType.RipeFruitAroma => new RipeFruitAromaRelic(),            // 熟果香     绿 15
+            RelicType.RipeFruitAroma => new RipeFruitAromaRelic(),            // 熟果香     绿 15 唯一
             RelicType.CoinMagnet => new CoinMagnetRelic(),                    // 吸金磁     绿 15
             RelicType.LittleBee => new LittleBeeRelic(),                      // 小蜜蜂     绿 15 唯一
             RelicType.ThrivingGrowth => new ThrivingGrowthRelic(),            // 茁壮成长   绿 15 唯一
@@ -43,6 +44,9 @@ public class RelicFactory
             RelicType.DampMushroom => new DampMushroomRelic(),                // 潮湿蘑菇   绿 20 唯一
             RelicType.MyceliumMat => new MyceliumMatRelic(),                  // 菌毯       绿 15 唯一
             RelicType.NectarJar => new NectarJarRelic(),                      // 花蜜罐     绿 15 唯一
+            RelicType.OrchidSoil => new OrchidSoilRelic(),                    // 兰花土     绿 15 唯一
+            RelicType.DelicateRebate => new DelicateRebateRelic(),            // 娇贵返利   绿 15 唯一
+            RelicType.SmallGreenhouse => new SmallGreenhouseRelic(),          // 小型温室   绿 15 唯一
 
             // ================= 蓝色品质 =================
             RelicType.GoldenGrass => new GoldenGrassRelic(),                  // 黄金草     蓝 30
@@ -50,7 +54,6 @@ public class RelicFactory
             RelicType.FlowerObsession => new FlowerObsessionRelic(),          // 花之痴迷   蓝 40 唯一
             RelicType.InfiniteWater => new InfiniteWaterRelic(),              // 无限水     蓝 30 唯一
             RelicType.FreeRefresh => new FreeRefreshRelic(),                  // 免费刷新   蓝 30 唯一
-            RelicType.Humus => new HumusRelic(),                              // 腐殖土     蓝 30 唯一
             RelicType.MushroomPotential => new MushroomPotentialRelic(),      // 蘑菇潜力   蓝 30 唯一
             RelicType.ArtificialRain => new ArtificialRainRelic(),            // 人工降雨   蓝 35
             RelicType.FlowerSea => new FlowerSeaRelic(),                      // 花海       蓝 35 唯一
@@ -59,6 +62,8 @@ public class RelicFactory
             RelicType.Pheromone => new PheromoneRelic(),                      // 信息素     蓝 30 唯一
             RelicType.HarvestHourglass => new HarvestHourglassRelic(),        // 丰收沙漏   蓝 35 唯一
             RelicType.OldLedger => new OldLedgerRelic(),                      // 旧账本     蓝 35 唯一
+            RelicType.Radiation => new RadiationRelic(),                      // 辐射       蓝 30 唯一
+            RelicType.MixedFertilizer => new MixedFertilizerRelic(),          // 混合养料   蓝 30 唯一
 
             // ================= 金色品质 =================
             RelicType.GlowingFruit => new GlowingFruitRelic(),                // 发光果     金 50
@@ -73,6 +78,8 @@ public class RelicFactory
             RelicType.DeathCertificate => new DeathCertificateRelic(),        // 死亡证明   金 60 唯一
             RelicType.Shower => new ShowerRelic(),                            // 阵雨       金 50
             RelicType.MysteryGold => new MysteryGoldRelic(),                  // 神秘金     金 60（回收变金色植物）
+            RelicType.GardenShears => new GardenShearsRelic(),                // 园艺剪     金 50 唯一
+            RelicType.PreciousSpecimen => new PreciousSpecimenRelic(),        // 珍贵标本   金 50 唯一
 
             _ => new SmallDropletRelic(),
         };
@@ -85,16 +92,23 @@ public class RelicFactory
     /// <param name="excludeTypes">要排除的遗物类型（已拥有的唯一遗物）</param>
     public Relic GetRandomRelic(ICollection<RelicType> excludeTypes = null)
     {
-        List<RelicType> allTypes = System.Enum.GetValues(typeof(RelicType)).Cast<RelicType>().ToList();
+        List<RelicType> allTypes = System.Enum.GetValues(typeof(RelicType))
+            .Cast<RelicType>()
+            .Where(ContentFilter.Allows)
+            .ToList();
+
         if (excludeTypes != null)
         {
             allTypes = allTypes.Where(t => !excludeTypes.Contains(t)).ToList();
         }
 
-        //全被排除了（唯一遗物已集齐），退化为不排除
+        //全被排除了（唯一遗物已集齐），退化为「本局流派内的全部」
         if (allTypes.Count == 0)
         {
-            allTypes = System.Enum.GetValues(typeof(RelicType)).Cast<RelicType>().ToList();
+            allTypes = System.Enum.GetValues(typeof(RelicType))
+                .Cast<RelicType>()
+                .Where(ContentFilter.Allows)
+                .ToList();
         }
 
         //按稀有度分组

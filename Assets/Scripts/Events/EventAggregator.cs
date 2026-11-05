@@ -102,36 +102,66 @@ public class EventAggregator
         Type eventType = typeof(T);
 
         //执行常规订阅（按优先级降序）
-        if (EventSubscribers.ContainsKey(eventType))
-        {
-            // 用.ToList()创建副本，遍历副本，有些函数执行过程可能会修改这个字典
-            foreach (var (_, callback) in EventSubscribers[eventType].ToList())
-            {
-                InvokeSafely(callback, args, eventType);
-            }
-        }
+        PublishList(EventSubscribers, eventType, args, clearAfter: false);
 
         //执行长期订阅（按优先级降序）
-        if (LongTimeEventSubscribers.ContainsKey(eventType))
-        {
-            // 遍历副本，避免执行中修改原列表
-            foreach (var (_, callback) in LongTimeEventSubscribers[eventType].ToList())
-            {
-                InvokeSafely(callback, args, eventType);
-            }
-        }
+        PublishList(LongTimeEventSubscribers, eventType, args, clearAfter: false);
 
         //执行优先级一次性订阅（执行后自动移除）
-        if (OneTimeSubscribers.ContainsKey(eventType))
-        {
-            var tempSubscribers = OneTimeSubscribers[eventType].ToList();
-            OneTimeSubscribers[eventType].Clear();
+        PublishList(OneTimeSubscribers, eventType, args, clearAfter: true);
+    }
 
-            foreach (var (_, callback) in tempSubscribers)
+    /// <summary>
+    /// 遍历一个订阅列表并逐个执行<br/>
+    /// <br/>
+    /// <b>为什么用「分层缓冲池」而不是每次都 <c>ToList()</c>：</b><br/>
+    /// 一次浇水风暴会发布成百上千次事件，每次都分配 1~3 个 List 是很可观的 GC 压力。<br/>
+    /// 这里按<b>嵌套深度</b>取缓冲区：第 0 层用 pool[0]，回调里再发布（重入）就用 pool[1]，
+    /// 以此类推。同一深度永远是同一块 List，稳定状态下<b>零分配</b>，也不会出现
+    /// 「内层遍历踩坏外层快照」的问题。
+    /// </summary>
+    private void PublishList<T>(Dictionary<Type, List<(int priority, Delegate callback)>> table,
+        Type eventType, T args, bool clearAfter) where T : EventArgs
+    {
+        if (!table.TryGetValue(eventType, out List<(int priority, Delegate callback)> list) || list == null) return;
+        if (list.Count == 0) return;
+
+        //取当前深度对应的缓冲区
+        List<(int priority, Delegate callback)> snapshot = GetSnapshotBuffer(publishDepth);
+        snapshot.Clear();
+        snapshot.AddRange(list);
+
+        //一次性订阅：进入遍历前就清空原列表（与旧实现行为一致）
+        if (clearAfter) list.Clear();
+
+        publishDepth++;
+        try
+        {
+            for (int i = 0; i < snapshot.Count; i++)
             {
-                InvokeSafely(callback, args, eventType);
+                InvokeSafely(snapshot[i].callback, args, eventType);
             }
         }
+        finally
+        {
+            publishDepth--;
+        }
+    }
+
+    /// <summary>按嵌套深度复用的快照缓冲区（下标 = 深度）</summary>
+    private readonly List<List<(int priority, Delegate callback)>> snapshotPool = new();
+
+    /// <summary>当前 Publish 的嵌套深度</summary>
+    private int publishDepth;
+
+    /// <summary>取第 <paramref name="depth"/> 层的缓冲区，没有就补一块</summary>
+    private List<(int priority, Delegate callback)> GetSnapshotBuffer(int depth)
+    {
+        while (snapshotPool.Count <= depth)
+        {
+            snapshotPool.Add(new List<(int priority, Delegate callback)>(8));
+        }
+        return snapshotPool[depth];
     }
 
     /// <summary>

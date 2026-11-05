@@ -10,7 +10,7 @@ using UnityEngine;
 /// 细节：<br/>
 /// - 「出现」= <see cref="PlantPlantedEventArgs"/>（新买种下、灾难变形、野草繁殖等）。<br/>
 /// - **不含刚出现的草自己**（用户指定）。<br/>
-/// - 生长用 `WaterOnce(false)`（不算玩家浇水，不触发潮湿蘑菇等）。<br/>
+/// - 生长用 `WaterOnce(WaterSource.None)`（不算玩家浇水，不触发潮湿蘑菇等）。<br/>
 /// - **连锁限深**：野草成熟会在邻格种下新野草 → 再次触发本回调，用 <see cref="MaxDepth"/> 掐断。<br/>
 /// - 必须先快照成 List 再遍历：生长会连锁成熟/死亡/生成新植物。
 /// </summary>
@@ -82,7 +82,7 @@ public class BirthCertificateRelic : Relic
                 for (int i = 0; i < GrowTimes; i++)
                 {
                     if (p.UI == null) break;
-                    p.WaterOnce(false, this);
+                    p.WaterOnce(WaterSource.None, this);
                 }
             }
         }

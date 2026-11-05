@@ -13,7 +13,7 @@ public class WaterStorageShroomPlant : Plant
         SpecialNames.Add(SpecialName.Mushroom);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。每天开始时，获得等同于自身当前含水量的水滴，随后自身含水量减半。";
+    public override string Description => $"成熟时获得{coin}金币。每天开始时，获得等同于自身当前含水量的水滴，随后自身含水量减半。";
 
     public override void Summon()
     {

@@ -3,12 +3,15 @@ using UnityEngine;
 /// <summary>
 /// 黄金草：蓝色品质，价格30<br/>
 /// 草类植物获取的金币数加2<br/>
-/// 买下时场上已有的草类立即生效，之后再买/生成的草类通过 PlantPlantedEventArgs 生效
+/// <br/>
+/// 加成走 <see cref="BuffType.GoldenGrassGain"/>（来源 = 本遗物），
+/// 买下时场上已有的草类立即生效，之后新种下的草类通过 <see cref="PlantPlantedEventArgs"/> 生效，
+/// 卖掉遗物时 <see cref="BuffManager.RemoveAllFrom"/> 一次撤销。
 /// </summary>
 public class GoldenGrassRelic : Relic
 {
     /// <summary>
-    /// 每株草类植物增加的金币数
+    /// 每株草类植物增加的层数（1 层 = +1 金币）
     /// </summary>
     private const int GrassCoinBonus = 2;
 
@@ -25,9 +28,11 @@ public class GoldenGrassRelic : Relic
 
         //之后种下的草类
         mp.eventAggregator.Subscribe<PlantPlantedEventArgs>(OnPlantPlanted);
+        //「我全都要」「花之痴迷」补上/撤掉草标签后，原来不是草的植物也要跟着变
+        mp.eventAggregator.Subscribe<PlantSpecialNameChangedEventArgs>(OnSpecialNameChanged);
 
         //场上已有的草类立即生效
-        ApplyBonusToAll(mp, GrassCoinBonus);
+        ForEachGrass(mp, p => p.buffs.Add(BuffType.GoldenGrassGain, this, GrassCoinBonus));
     }
 
     public override void Deactivate()
@@ -35,9 +40,10 @@ public class GoldenGrassRelic : Relic
         var mp = MainPlaying.Instance;
 
         mp.eventAggregator.Unsubscribe<PlantPlantedEventArgs>(OnPlantPlanted);
+        mp.eventAggregator.Unsubscribe<PlantSpecialNameChangedEventArgs>(OnSpecialNameChanged);
 
-        //卖掉遗物，已生效的加成要撤掉
-        ApplyBonusToAll(mp, -GrassCoinBonus);
+        //卖掉遗物：撤销本遗物施加的全部加成
+        ForEachGrass(mp, p => p.buffs.RemoveAllFrom(this));
     }
 
     /// <summary>
@@ -47,14 +53,40 @@ public class GoldenGrassRelic : Relic
     {
         if (e.plant == null || !IsGrass(e.plant)) return;
 
-        e.plant.relicCoinBonus += GrassCoinBonus;
-        e.plant.UI?.UpdateInfos();
+        //Add 内部会刷新 UI 并检查「水够就成熟」，不需要额外处理
+        e.plant.buffs.Add(BuffType.GoldenGrassGain, this, GrassCoinBonus);
     }
 
     /// <summary>
-    /// 遍历整个网格，给所有草类植物加减金币加成
+    /// 流派标签变了：重新算场上的草类<br/>
+    /// 现在是草的补上，不再是草的撤掉（按 per-source 层数比对，不与别的黄金草实例互相干扰）
     /// </summary>
-    private static void ApplyBonusToAll(MainPlaying mp, int delta)
+    private void OnSpecialNameChanged(PlantSpecialNameChangedEventArgs e)
+    {
+        var mp = MainPlaying.Instance;
+        if (mp == null || mp.plants == null) return;
+
+        for (int y = 0; y < mp.size; y++)
+        {
+            for (int x = 0; x < mp.size; x++)
+            {
+                Plant p = mp.plants[y][x];
+                if (p == null || p.UI == null) continue;
+
+                int want = IsGrass(p) ? GrassCoinBonus : 0;
+                int have = p.buffs.GetStack(BuffType.GoldenGrassGain, this);
+
+                if (want == have) continue;
+
+                p.buffs.Add(BuffType.GoldenGrassGain, this, want - have);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 遍历整个网格，对每株草类植物执行 <paramref name="action"/>
+    /// </summary>
+    private static void ForEachGrass(MainPlaying mp, System.Action<Plant> action)
     {
         if (mp == null || mp.plants == null) return;
 
@@ -63,10 +95,9 @@ public class GoldenGrassRelic : Relic
             for (int x = 0; x < mp.size; x++)
             {
                 Plant plant = mp.plants[y][x];
-                if (plant == null || !IsGrass(plant)) continue;
+                if (plant == null || plant.UI == null || !IsGrass(plant)) continue;
 
-                plant.relicCoinBonus += delta;
-                plant.UI?.UpdateInfos();
+                action(plant);
             }
         }
     }

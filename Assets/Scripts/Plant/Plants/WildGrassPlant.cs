@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,7 +9,7 @@ public class WildGrassPlant : Plant
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币，周围8格随机空地生成一株野草，其获取金币值有60%概率比母体多1";
+    public override string Description => $"成熟时获得{coin}金币，周围8格随机空地生成一株野草，其获取金币值有60%概率比母体多1";
 
     public override void Maturing()
     {
@@ -20,10 +20,10 @@ public class WildGrassPlant : Plant
         }
         MatureCount++;
 
-        GainCoin(Coin);
-        UI.SummonCoinNumber(Coin);
+        GainCoin(coin);
+        UI.SummonCoinNumber(coin);
         water = 0;
-        tempCoinBonus = 0;
+        ClearPerMatureBonuses();
         UI.UpdateInfos();
 
         PlantMaturingEventArgs e = new() { plant = this };
@@ -53,11 +53,11 @@ public class WildGrassPlant : Plant
             // 25%概率，子代coin = 母体coin + 1
             if (Random.value < 0.6f)
             {
-                newWildGrass.coin = coin + 1;
+                newWildGrass.coin.baseValue = coin.Value() + 1;
             }
             else
             {
-                newWildGrass.coin = coin;
+                newWildGrass.coin.baseValue = coin.Value();
             }
             MainPlaying.Instance.PlantAt(newWildGrass, pick.x, pick.y);
         }

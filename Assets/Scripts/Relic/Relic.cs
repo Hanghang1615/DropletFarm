@@ -10,6 +10,13 @@ public abstract class Relic
     /// 遗物类型
     /// </summary>
     public RelicType type;
+
+    /// <summary>
+    /// 本遗物服务的<b>流派</b>（草 / 花 / 蘑菇 / 果 / 无类型）<br/>
+    /// 由 <see cref="RelicType"/> 唯一决定，见 <see cref="RelicTribeMap"/>；不可在运行时改
+    /// </summary>
+    public Tribe tribe => RelicTribeMap.Of(type);
+
     /// <summary>
     /// 遗物名称
     /// </summary>
@@ -65,7 +72,9 @@ public abstract class Relic
     virtual public string Description => "";
 
     /// <summary>
-    /// 本遗物累计为玩家产出的金币（每次真正加钱时会累加）
+    /// 本遗物累计为玩家产出的金币（每次真正加钱时会累加）<br/>
+    /// <b>包含「辅助多赚的」部分</b>（见 <see cref="RecordAssistedCoin"/>），
+    /// 因为对玩家来说这两笔都是它带来的
     /// </summary>
     public int totalCoinGained { get; private set; }
 
@@ -186,5 +195,45 @@ public abstract class Relic
         if (UI == null) return;
 
         UI.SummonCoinNumber(number);
+    }
+
+    /// <summary>
+    /// 记录一笔<b>辅助收益</b>：本遗物没有直接发钱，但通过加成让植物多赚了
+    /// <paramref name="amount"/> 金币（如「黄金草」给草类 +2 金币）<br/>
+    /// <br/>
+    /// <b>两处记账，口径不同：</b><br/>
+    /// · <see cref="totalCoinGained"/> —— 玩家看的「已累计」，辅助收益也算它的功劳；<br/>
+    /// · 对局报告的<b>另一个榜</b>（<c>GameStats.AddRelicAssistCoin</c>）—— 与「遗物直接收益」分开，
+    ///   因为这笔钱在对局报告里已经算给<b>植物</b>了，混在一起会重复统计。<br/>
+    /// <br/>
+    /// <b>不飘字</b>：钱是从植物格子出来的，遗物格子再飘一次会让人以为发了两笔。
+    /// </summary>
+    public void RecordAssistedCoin(int amount)
+    {
+        if (amount <= 0) return;
+
+        totalCoinGained += amount;
+        GameStats.AddRelicAssistCoin(type, amount);
+    }
+
+    /// <summary>
+    /// 遍历全场存活植物（已死的跳过）<br/>
+    /// 光环式遗物的「立刻生效 / 全部撤销」都用它
+    /// </summary>
+    protected static void ForEachLivingPlant(System.Action<Plant> action)
+    {
+        var mp = MainPlaying.Instance;
+        if (mp == null || mp.plants == null) return;
+
+        for (int y = 0; y < mp.size; y++)
+        {
+            for (int x = 0; x < mp.size; x++)
+            {
+                Plant p = mp.plants[y][x];
+                if (p == null || p.UI == null) continue;
+
+                action(p);
+            }
+        }
     }
 }

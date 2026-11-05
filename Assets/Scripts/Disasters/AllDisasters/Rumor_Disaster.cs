@@ -17,6 +17,8 @@ using UnityEngine;
 /// </summary>
 public class Rumor_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Rumor;
+
     public override string DisasterName => "谣言";
     public override string Description => $"灾难剩余{DisplayRemainDays}天，结束时：成熟次数最多的植物成长值改为5、金币改为2。";
     public override bool IsInstant => false;
@@ -112,8 +114,8 @@ public class Rumor_Disaster : DisasterBase
 
         Plant chosen = top[Random.Range(0, top.Count)];
 
-        chosen.growthTime = 5;
-        chosen.coin = 2;
+        chosen.growthTime.baseValue = 5;
+        chosen.coin.baseValue = 2;
 
         //成长值变小可能让已有的水突然够用
         chosen.CheckMatureAfterGrowthTimeReduced();

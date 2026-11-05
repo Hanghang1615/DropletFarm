@@ -88,6 +88,8 @@ public class CodexManager
         if (data.plants == null) data.plants = new();
         if (data.relics == null) data.relics = new();
         if (data.disasters == null) data.disasters = new();
+        if (data.selectedTribes == null) data.selectedTribes = new();
+        if (data.progress < 0) data.progress = 0;
 
         foreach (var r in data.plants) if (!string.IsNullOrEmpty(r?.id)) plantIds.Add(r.id);
         foreach (var r in data.relics) if (!string.IsNullOrEmpty(r?.id)) relicIds.Add(r.id);
@@ -127,6 +129,54 @@ public class CodexManager
 
         Save();
         Changed?.Invoke();
+    }
+
+    // ==================================================================
+    // 进度（内容解锁批次）—— 由 PlayerProgress 统一读，外部不要直接调这些
+    // ==================================================================
+
+    /// <summary>
+    /// 已通关次数（= 内容解锁进度），见 <see cref="PlayerProgress"/>
+    /// </summary>
+    public int GetProgress()
+    {
+        EnsureLoaded();
+        return data.progress;
+    }
+
+    /// <summary>写入进度（值没变就不写盘）</summary>
+    public void SetProgress(int value)
+    {
+        EnsureLoaded();
+
+        if (value < 0) value = 0;
+        if (data.progress == value) return;
+
+        data.progress = value;
+        Save();
+        Changed?.Invoke();
+    }
+
+    /// <summary>上次选的流派（枚举名列表的副本；没选过时为空）</summary>
+    public List<string> GetSelectedTribes()
+    {
+        EnsureLoaded();
+
+        return data.selectedTribes != null
+            ? new List<string>(data.selectedTribes)
+            : new List<string>();
+    }
+
+    /// <summary>保存本局选的流派（枚举名）</summary>
+    public void SetSelectedTribes(System.Collections.Generic.IEnumerable<string> names)
+    {
+        EnsureLoaded();
+
+        data.selectedTribes ??= new List<string>();
+        data.selectedTribes.Clear();
+        if (names != null) data.selectedTribes.AddRange(names);
+
+        Save();
     }
 
     // ==================================================================

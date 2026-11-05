@@ -23,7 +23,8 @@ public static class GameReportText
         //先放玩家最关心的：赚了多少钱、谁最能赚
         AppendTopEarner(sb, report);
         AppendCoinRank(sb, "植物收益排行（前 10）", report.plantCoinTop);
-        AppendCoinRank(sb, "遗物收益排行（前 5）", report.relicCoinTop);
+        AppendCoinRank(sb, "遗物收益排行（直接发钱 · 前 5）", report.relicCoinTop);
+        AppendAssistCoinRank(sb, report);
         AppendWaterRank(sb, report.relicWaterRank);
         AppendEffectRank(sb, "生长排行（植物 · 前 5）", report.plantGrowthTop, "额外生长了");
         AppendEffectRank(sb, "成熟排行（植物 · 前 5）", report.plantMatureTop, "额外成熟了");
@@ -176,8 +177,37 @@ public static class GameReportText
         sb.AppendLine();
     }
 
-    private static void AppendWaterRank(StringBuilder sb, System.Collections.Generic.List<StatRecord> list)
+    /// <summary>
+    /// 遗物「辅助」收益排行：靠金币加成让植物多赚的那部分<br/>
+    /// <b>必须写清楚「这笔钱已经算在植物收益里」</b>，否则玩家会以为两处加起来才是总收入
+    /// </summary>
+    private static void AppendAssistCoinRank(StringBuilder sb, RunReport r)
     {
+        AppendSectionTitle(sb, "遗物辅助收益排行（前 5）");
+
+        System.Collections.Generic.List<StatRecord> list = r.relicAssistCoinTop;
+
+        if (list == null || list.Count == 0)
+        {
+            sb.AppendLine("（没有遗物提供金币加成）");
+            sb.AppendLine();
+            return;
+        }
+
+        sb.AppendLine("这些遗物没有直接发钱，而是提高了植物的金币产出。");
+        sb.AppendLine("钱已经算在上面的「植物收益」里了，这里只是把功劳拆出来。");
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            StatRecord s = list[i];
+            sb.AppendLine($"{i + 1}. {s.name}{s.KindLabel}：辅助多赚了 {s.amount}¥");
+        }
+
+        sb.AppendLine($"合计辅助多赚：{r.assistCoinTotal}¥（已计入植物收益，不额外增加总收入）");
+        sb.AppendLine();
+    }
+
+    private static void AppendWaterRank(StringBuilder sb, System.Collections.Generic.List<StatRecord> list)    {
         AppendSectionTitle(sb, "遗物赚水排行");
 
         if (list == null || list.Count == 0)

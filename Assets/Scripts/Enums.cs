@@ -1,5 +1,5 @@
 ﻿using System.Xml.Linq;
-
+#region 植物类型
 public enum PlantType
 {
     /// <summary>
@@ -214,8 +214,49 @@ public enum PlantType
     /// 盼金莲（金色，无流派）
     /// </summary>
     GoldenLotus,
+    /// <summary>
+    /// 春兰（绿色，兰类）
+    /// </summary>
+    SpringOrchid,
+    /// <summary>
+    /// 兜兰（绿色，兰类）
+    /// </summary>
+    SlipperOrchid,
+    /// <summary>
+    /// 报岁兰（绿色，兰类）
+    /// </summary>
+    NewYearOrchid,
+    /// <summary>
+    /// 兔耳兰（绿色，兰类）
+    /// </summary>
+    RabbitEarOrchid,
+    /// <summary>
+    /// 长叶兰（绿色，兰类）
+    /// </summary>
+    LongLeafOrchid,
+    /// <summary>
+    /// 贝母兰（蓝色，兰类）
+    /// </summary>
+    BulbOrchid,
+    /// <summary>
+    /// 寒兰（蓝色，兰类）
+    /// </summary>
+    ColdOrchid,
+    /// <summary>
+    /// 鹤顶兰（蓝色，兰类）
+    /// </summary>
+    HoodedOrchid,
+    /// <summary>
+    /// 黄蝉兰（金色，兰类）
+    /// </summary>
+    YellowCicadaOrchid,
+    /// <summary>
+    /// 虎头兰（金色，兰类）
+    /// </summary>
+    TigerHeadOrchid,
 }
-
+#endregion
+#region 流派类别
 public enum SpecialName
 {
     /// <summary>
@@ -234,8 +275,185 @@ public enum SpecialName
     /// 果
     /// </summary>
     Fruit,
+    /// <summary>
+    /// 兰（春兰 / 兜兰 / 报岁兰 / 兔耳兰 / 长叶兰）
+    /// </summary>
+    Orchid,
 }
+#endregion
+#region Buff类型
+/// <summary>
+/// Buff 类型<br/>
+/// <br/>
+/// <b>每一个 Buff 都是「某个具体植物 / 遗物专属」的效果</b>：行为与文案全部写在
+/// <c>Buff/Buffs/</c> 下对应的 <see cref="Buff"/> 子类里，这里只做类型标识。<br/>
+/// <br/>
+/// <b>层数可以为负</b>：负层就代表减益。<br/>
+/// <br/>
+/// 加新类型：① 这里加一项；② 写 <see cref="Buff"/> 子类；③ <see cref="BuffFactory.Create"/> 加分支。
+/// </summary>
+public enum BuffType
+{
+    /// <summary>占位：不是任何真实 Buff</summary>
+    None = 0,
 
+    /// <summary>
+    /// 喇叭花增益：下一场成熟时额外获得 N 金币（N = 层数），成熟后消失<br/>
+    /// 由喇叭花成熟时给周围 8 格花类植物施加，<b>可叠加</b>
+    /// </summary>
+    TrumpetGain,
+
+    /// <summary>
+    /// 臭臭花效果：成长值 -N、获取金币数 -N（N = 层数），来源存在期间有效<br/>
+    /// 由臭臭花给上下左右 4 格植物施加，<b>可叠加</b>（挨着几株臭臭花就减几）<br/>
+    /// <b>好坏参半</b>（更容易成熟是好事、金币变少是坏事），所以叫「效果」
+    /// </summary>
+    StinkFlowerEffect,
+
+    /// <summary>
+    /// 菟丝子诅咒：成长值 +N（N = 层数），来源存在期间有效<br/>
+    /// 由菟丝子给上下左右 4 格植物施加，<b>可叠加</b><br/>
+    /// <b>纯负效果</b>（成长值越高越难成熟），所以叫「诅咒」
+    /// </summary>
+    DodderCurse,
+
+    /// <summary>
+    /// 龙宫果增益：成长值 -N（N = 层数），来源存在期间有效<br/>
+    /// 由龙宫果给<b>全场所有果类（含自己）</b>施加<br/>
+    /// <b>纯正效果</b>（成长值越低越容易成熟），所以叫「增益」
+    /// </summary>
+    DragonPalaceGain,
+
+    /// <summary>
+    /// 黄金果增益：获取金币数 +3N（N = 层数），来源存在期间有效<br/>
+    /// 由黄金果给上下左右 4 格的<b>果类植物</b>施加<br/>
+    /// <b>纯正效果</b>，所以叫「增益」
+    /// </summary>
+    GoldenFruitGain,
+
+    /// <summary>
+    /// 蛋黄果增益：获取金币数 +N（N = 累计触发次数）<br/>
+    /// 由蛋黄果给自己施加，<b>每天结束（BeforeOneDayEnd）时清空</b>
+    /// </summary>
+    EggYolkFruitGain,
+
+    /// <summary>
+    /// 沙果增益：成长值 -N（N = 本行果类株数，含自己）<br/>
+    /// 由沙果给自己施加，场地一变就重算
+    /// </summary>
+    SandFruitGain,
+
+    // ==================================================================
+    // 兰类：围绕「滋养 / 娇贵」展开
+    // ==================================================================
+
+    /// <summary>
+    /// 滋养：<b>每天开始时成长 N 次</b>（N = 层数），随后层数清空<br/>
+    /// 没有数值效果，纯粹是「存着次数等待日结」的资源
+    /// </summary>
+    Nutrient,
+
+    /// <summary>
+    /// 娇贵：无特殊效果；<b>宿主每次“非滋养浇水”的成长有 75% 概率减少 1 层</b><br/>
+    /// 用来消耗「滋养」层数（持有遗物「兰花土」时降至 40%，见 <c>DelicateBuff.ChanceFor</c>）
+    /// </summary>
+    Delicate,
+
+    /// <summary>
+    /// 虎头兰增益：获取金币数 +N（N = 成熟时的自身娇贵层数）<br/>
+    /// 由虎头兰给自己施加，<b>永恒增益</b>（叠加后永久保留），且<b>不消耗娇贵</b>
+    /// </summary>
+    TigerOrchidGain,
+
+    /// <summary>
+    /// 混合养料增益：<b>同时拥有滋养和娇贵</b>时获取金币数 +2N（N = 层数）<br/>
+    /// 条件型光环，由遗物「混合养料」施加
+    /// </summary>
+    MixedFertilizerGain,
+
+    /// <summary>
+    /// 珍贵标本增益：宿主每有 3 层娇贵，获取金币数 +1（N = 层数）<br/>
+    /// 实时光环，由遗物「珍贵标本」施加
+    /// </summary>
+    PreciousSpecimenGain,
+
+    // ==================================================================
+    // 遗物增益：来源 = 遗物实例，遗物卖掉时 RemoveAllFrom 精确撤销
+    // ==================================================================
+
+    /// <summary>黄金草增益：草类植物获取金币数 +N（N = 层数）</summary>
+    GoldenGrassGain,
+
+    /// <summary>金针菇增益：蘑菇类四周植物获取金币数 +N（N = 相邻蘑菇数）</summary>
+    EnokiMushroomGain,
+
+    /// <summary>花海增益：被随机挑中的花类植物获取金币数 +N（N = 被挑中次数）</summary>
+    FlowerSeaGain,
+
+    /// <summary>巨大果实增益：果类植物成长值 +N、获取金币数 +2N（N = 层数）</summary>
+    GiantFruitGain,
+
+    /// <summary>发光果增益：全场所有植物获取金币数 +N（N = 场上果类株数）</summary>
+    GlowingFruitGain,
+
+    /// <summary>开心小花增益：花类植物获取金币数 +N（N = 累计触发次数）</summary>
+    HappyFlowerGain,
+
+    /// <summary>优良果实增益：果类植物获取金币数 +N（N = 累计触发次数）</summary>
+    SuperiorFruitGain,
+
+    /// <summary>茁壮成长增益：草类植物获取金币数 +N（N = 累计触发次数）</summary>
+    ThrivingGrowthGain,
+
+    /// <summary>超级花肥增益：花类植物成长值 -N（N = 层数）</summary>
+    SuperFlowerFertilizerGain,
+
+    // ==================================================================
+    // 永恒增益：数值一旦加上就属于宿主，施加者死亡也不会被撤销
+    // ==================================================================
+
+    /// <summary>死亡草吞噬：场上每死一株植物，自身获取金币数 +N（N = 累计死亡株数）</summary>
+    DeathGrassConsume,
+
+    /// <summary>人参果增益：果类植物获取金币数 +N（N = 累计触发次数）</summary>
+    GinsengFruitGain,
+
+    /// <summary>彼岸花增益：花类植物获取金币数 +2N（N = 累计触发次数）</summary>
+    SpiderLilyGain,
+
+    /// <summary>节节花成长：生长值 +N、获取金币数 +2N（N = 成熟次数）</summary>
+    StepFlowerGain,
+
+    /// <summary>风滚草成长：获取金币数 +N（N = 累计移动次数）</summary>
+    TumbleweedGain,
+
+    /// <summary>火焰花吞噬：获取金币数 +N（N = 烧毁植物当时的金币值）</summary>
+    FlameFlowerConsume,
+
+    /// <summary>盼金莲增益：获取金币数 +N（N = 目标当前金币值 → 效果就是翻倍）</summary>
+    GoldenLotusGain,
+
+    // ==================================================================
+    // 灾难诅咒：来源 = 灾难实例，灾难结束时 RemoveAllFrom 精确撤销
+    // ==================================================================
+
+    /// <summary>贬值诅咒：获取金币数 -N（N = 层数）</summary>
+    DevaluationCurse,
+
+    /// <summary>合理密植诅咒：四周有邻居的植物获取金币数 -N（N = 0 或 1）</summary>
+    OvercrowdingCurse,
+
+    /// <summary>萎靡诅咒：获取金币数归 0</summary>
+    WitherCurse,
+
+    /// <summary>嫉妒诅咒：生长值 +N（每天第一次成熟后 +1，次日还原）</summary>
+    EnvyCurse,
+
+    /// <summary>虫灾诅咒：生长值 +N（每天随机一半植物 +1，次日还原）</summary>
+    InsectPlagueCurse,
+}
+#endregion
+#region 遗物类型
 /// <summary>
 /// 遗物类型
 /// </summary>
@@ -413,8 +631,123 @@ public enum RelicType
     /// 神秘金（回收时随机2个空地变金色植物）
     /// </summary>
     MysteryGold,
+    /// <summary>
+    /// 兰花土（娇贵被移除的概率降至40%）
+    /// </summary>
+    OrchidSoil,
+    /// <summary>
+    /// 辐射（每天结束时滋养与娇贵层数互换）
+    /// </summary>
+    Radiation,
+    /// <summary>
+    /// 娇贵返利（娇贵被移除时每层80%概率获得1金币）
+    /// </summary>
+    DelicateRebate,
+    /// <summary>
+    /// 小型温室（每天开始时所有兰类植物获得1层滋养）
+    /// </summary>
+    SmallGreenhouse,
+    /// <summary>
+    /// 混合养料（同时拥有滋养和娇贵的植物获取金币数+2）
+    /// </summary>
+    MixedFertilizer,
+    /// <summary>
+    /// 园艺剪（植物被滋养浇水时20%概率获得1层娇贵）
+    /// </summary>
+    GardenShears,
+    /// <summary>
+    /// 珍贵标本（植物每有3层娇贵，获取金币数+1）
+    /// </summary>
+    PreciousSpecimen,
 }
+#endregion
+/// <summary>
+/// 流派：植物和遗物共用同一套分类<br/>
+/// <br/>
+/// <see cref="None"/> = 不限流派（万金油）。<b><see cref="None"/> 永远不受流派筛选影响</b>，
+/// 不管玩家选了哪几个流派，无类型内容都照常出现。<br/>
+/// <br/>
+/// <b>用途</b>：<br/>
+/// · 遗物 → 决定它服务于哪种植物（<see cref="RelicTribeMap"/>）；<br/>
+/// · 植物 → 决定它属于哪个流派（<see cref="PlantTribeMap"/>）；<br/>
+/// · 玩家进度 → 决定解锁了哪些流派（<see cref="PlayerProgress"/>）；<br/>
+/// · 本局选择 → 决定这一局的商店只刷哪几个流派（<see cref="RunTribeSelection"/>）。<br/>
+/// <br/>
+/// <b>和植物标签是一一对应的</b>：草 ↔ <see cref="SpecialName.Grass"/>、
+/// 花 ↔ Flower、蘑菇 ↔ Mushroom、果 ↔ Fruit、兰 ↔ Orchid。
+/// </summary>
+public enum Tribe
+{
+    /// <summary>无类型：不限流派，永远可选、永远在池子里</summary>
+    None,
+    /// <summary>草类</summary>
+    Grass,
+    /// <summary>花类</summary>
+    Flower,
+    /// <summary>蘑菇类</summary>
+    Mushroom,
+    /// <summary>果类</summary>
+    Fruit,
+    /// <summary>兰类（占位：植物还没做）</summary>
+    Orchid,
+}
+#region 灾难类型
+/// <summary>
+/// 灾难类型<br/>
+/// <br/>
+/// 以前灾难只有 <see cref="DisasterBase.DisasterName"/> 这个中文字符串标识，
+/// 改名会静默失效（拼写错了也查不出来）。有了这个枚举之后：<br/>
+/// · 图鉴 / 对局报告 / 统计 可以按类型聚合；<br/>
+/// · 以后做「按进度解锁某些灾难」时按它过滤；<br/>
+/// · 加新灾难时忘了登记会立刻在这里暴露。<br/>
+/// <br/>
+/// 命名与 <c>XXX_Disaster</c> 的类名前缀保持一致。
+/// </summary>
+public enum DisasterType
+{
+    /// <summary>占位：不是任何真实灾难</summary>
+    None = 0,
 
+    /// <summary>缺水</summary>
+    WaterShortage,
+    /// <summary>杂草丛生</summary>
+    WeedOvergrow,
+    /// <summary>瘟疫</summary>
+    Plague,
+    /// <summary>干旱</summary>
+    Drought,
+    /// <summary>虫灾</summary>
+    InsectPlague,
+    /// <summary>萎靡</summary>
+    Wither,
+    /// <summary>嫉妒</summary>
+    Envy,
+    /// <summary>季风</summary>
+    Monsoon,
+    /// <summary>寄生孢子</summary>
+    ParasiticSpore,
+    /// <summary>贬值</summary>
+    Devaluation,
+    /// <summary>涨价</summary>
+    PriceIncrease,
+    /// <summary>熟过头</summary>
+    Overripe,
+    /// <summary>变异</summary>
+    Mutation,
+    /// <summary>争抢</summary>
+    Scramble,
+    /// <summary>缺货</summary>
+    OutOfStock,
+    /// <summary>夺舍</summary>
+    Possession,
+    /// <summary>塑料化</summary>
+    Plasticize,
+    /// <summary>合理密植</summary>
+    Overcrowding,
+    /// <summary>谣言</summary>
+    Rumor,
+}
+#endregion
 public enum Rarity
 {
     White,

@@ -27,7 +27,7 @@ public class PregnancyGrassPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{Coin}金币。场上出现一株其他植物时，自身生长{GrowTimes}次，并随机让另一株草类植物生长{GrowTimes}次。";
+        $"成熟时获得{coin}金币。场上出现一株其他植物时，自身生长{GrowTimes}次，并随机让另一株草类植物生长{GrowTimes}次。";
 
     public override void Summon()
     {
@@ -63,7 +63,7 @@ public class PregnancyGrassPlant : Plant
             for (int i = 0; i < GrowTimes; i++)
             {
                 if (UI == null) return;
-                WaterOnce(false);
+                WaterOnce(WaterSource.None);
             }
 
             //2) 随机让另一株草类植物生长（排除自己与刚出现的那株）
@@ -111,7 +111,7 @@ public class PregnancyGrassPlant : Plant
             if (pick == null || pick.UI == null) break;
 
             //不算玩家浇水，走 WaterOnce 共用「否决 / 30次上限 / 成熟」逻辑
-            pick.WaterOnce(false, this);
+            pick.WaterOnce(WaterSource.None, this);
         }
     }
 }

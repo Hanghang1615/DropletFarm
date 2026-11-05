@@ -8,6 +8,14 @@ public abstract class DisasterBase
     /// 如果在构造时缓存就会一直指向已销毁的旧对象（会报 MissingReferenceException）
     /// </summary>
     protected MainPlaying mp => MainPlaying.Instance;
+
+    /// <summary>
+    /// 灾难类型（枚举标识）<br/>
+    /// <b>子类必须声明</b>：图鉴 / 统计 / 未来的「按进度解锁灾难」都按它过滤，
+    /// 比中文字符串可靠（<see cref="DisasterName"/> 改名会导致按名字匹配的地方静默失效）
+    /// </summary>
+    public abstract DisasterType type { get; }
+
     //灾难名
     public abstract string DisasterName { get; }
     //灾难描述
@@ -102,5 +110,35 @@ public abstract class DisasterBase
 
         RemainDays--;
         return false;
+    }
+
+    /// <summary>
+    /// 遍历全场<b>存活</b>植物执行 <paramref name="action"/>（死了的跳过）<br/>
+    /// 灾难施加 / 撤销诅咒都用它
+    /// </summary>
+    protected static void ForEachPlant(System.Action<Plant> action)
+    {
+        var mpp = MainPlaying.Instance;
+        if (mpp == null || mpp.plants == null) return;
+
+        for (int y = 0; y < mpp.size; y++)
+        {
+            for (int x = 0; x < mpp.size; x++)
+            {
+                Plant p = mpp.plants[y][x];
+                if (p == null || p.UI == null) continue;
+
+                action(p);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 撤销本灾难施加的全部 Buff（<b>灾难结束 / 每天重置时的唯一入口</b>）<br/>
+    /// 已死的植物不用管：<see cref="Plant.Destroy"/> 里已经调过 <see cref="BuffManager.Clear"/>
+    /// </summary>
+    protected void RemoveAllBuffsOfMine()
+    {
+        ForEachPlant(p => p.buffs.RemoveAllFrom(this));
     }
 }

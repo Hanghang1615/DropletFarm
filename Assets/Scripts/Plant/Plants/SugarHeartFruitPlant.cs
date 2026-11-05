@@ -13,7 +13,7 @@ public class SugarHeartFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。场上其他果类植物成熟时，自己生长一次（糖心果除外）。";
+    public override string Description => $"成熟时获得{coin}金币。场上其他果类植物成熟时，自己生长一次（糖心果除外）。";
 
     public override void Summon()
     {
@@ -43,7 +43,7 @@ public class SugarHeartFruitPlant : Plant
         if (matured.type == PlantType.SugarHeartFruit) return;
 
         //不算玩家浇水，走 WaterOnce 共用「否决 / 30次上限 / 成熟」逻辑
-        WaterOnce(false);
+        WaterOnce(WaterSource.None);
     }
 
     private static bool IsFruit(Plant p)

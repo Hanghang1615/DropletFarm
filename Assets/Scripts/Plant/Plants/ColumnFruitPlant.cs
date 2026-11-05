@@ -13,7 +13,7 @@ public class ColumnFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。每天开始时，本列其他植物立刻成熟。";
+    public override string Description => $"成熟时获得{coin}金币。每天开始时，本列其他植物立刻成熟。";
 
     public override void Summon()
     {

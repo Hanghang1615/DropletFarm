@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,7 +11,7 @@ public class GhostSweetBerryPlant : Plant
         remainDay = 3;
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。在{remainDay}天后死亡。";
+    public override string Description => $"成熟时获得{coin}金币。在{remainDay}天后死亡。";
 
     public override void Summon()
     {

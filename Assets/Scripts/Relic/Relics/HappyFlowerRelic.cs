@@ -10,7 +10,7 @@ using UnityEngine;
 ///   改之前是「每天第一次成熟时」，一株花一天最多只能吃到 1 次；
 ///   现在**每株花各自**每天第一次成长就 +1（10 株花 = 每天 +10）。<br/>
 /// - 每株**每天只触发一次**：用 <see cref="grantedToday"/> 记账，<see cref="BeforeOneDayStartEventArgs"/> 时清空。<br/>
-/// - 加成写**基础 coin**（永久），卖掉遗物也不回退（与改之前一致）。<br/>
+/// - 加成走 <see cref="BuffType.HappyFlowerGain"/>（来源 = 本遗物），卖遗物会回退。<br/>
 /// - 花类判定用 `SpecialNames.Contains(SpecialName.Flower)`，所以「花之痴迷」「我全都要」
 ///   让其它植物获得花类标签时同样生效。<br/>
 /// - 植物死亡时从记录里移除，避免残留引用。
@@ -46,7 +46,7 @@ public class HappyFlowerRelic : Relic
 
     public override void Deactivate()
     {
-        //只解绑回调，已经加到 coin 上的加成保留（需求如此）
+        //只解绑回调；已经加上的 Buff 由卖遗物的统一流程 RemoveAllFrom 撤销
         var agg = MainPlaying.Instance.eventAggregator;
         agg.Unsubscribe<PlantGrewEventArgs>(OnPlantGrew);
         agg.Unsubscribe<PlantDeathEventArgs>(OnPlantDeath);
@@ -80,10 +80,8 @@ public class HappyFlowerRelic : Relic
         //今天已经吃过就不再给（Add 返回 false 表示已存在）
         if (!grantedToday.Add(plant)) return;
 
-        plant.coin += CoinBonus;
-
-        //加金币可能连锁触发 OnCoinChanged（如狗尾草归零枯死），所以用 ?.
-        plant.UI?.UpdateInfos();
+        //走 Buff（来源 = 本遗物）：卖出遗物时会自动撤销
+        plant.buffs.Add(BuffType.HappyFlowerGain, this, CoinBonus);
     }
 }
 

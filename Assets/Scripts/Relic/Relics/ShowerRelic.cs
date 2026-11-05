@@ -10,7 +10,7 @@ using UnityEngine;
 /// - 先掷一次决定是**排**还是**列**，再掷一次决定是**第几排/第几列**。<br/>
 /// - 与「十字菇」不同：十字菇是「行+列交叉、不含自己、各长 1 次」；
 ///   本遗物是**只动一条线**（整排或整列，没有中心，线上的植物全部包含）。<br/>
-/// - 用 `WaterOnce(false)`（不算玩家浇水）。<br/>
+/// - 用 `WaterOnce(WaterSource.None)`（不算玩家浇水）。<br/>
 /// - 必须先快照成 List 再遍历：生长会连锁成熟/死亡/生成新植物。<br/>
 /// - 每株每轮都判 `UI == null`（可能被上一轮连锁弄死）。
 /// </summary>
@@ -83,7 +83,7 @@ public class ShowerRelic : Relic
             for (int i = 0; i < GrowTimes; i++)
             {
                 if (p.UI == null) break;
-                p.WaterOnce(false, this);
+                p.WaterOnce(WaterSource.None, this);
             }
         }
 

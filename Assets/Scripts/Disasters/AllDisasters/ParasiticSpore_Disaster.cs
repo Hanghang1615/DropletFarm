@@ -1,8 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class ParasiticSpore_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.ParasiticSpore;
+
     public override string DisasterName => "寄生孢子";
     public override string Description => $"灾难剩余{DisplayRemainDays}天：植物成熟时，周围8格随机空地生长出孢子。";
     public override bool IsInstant => false;

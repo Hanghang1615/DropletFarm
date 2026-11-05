@@ -47,7 +47,7 @@ public class FlowerDewRelic : Relic
             //所以每株都要确认还活着（Destroy 会把 UI 置空）
             if (p == null || p.UI == null) continue;
 
-            p.WaterOnce(false, this);
+            p.WaterOnce(WaterSource.None, this);
         }
 
         mp.UpdateUIs();

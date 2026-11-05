@@ -10,7 +10,8 @@ using UnityEngine.UI;
 /// · 中间一个可滚动的网格，按稀有度（灾难按「即时 / 持续」）分组，组内植物再按流派聚在一起<br/>
 /// · 未解锁的条目显示灰色的「？？？」<br/>
 /// · 底部显示选中条目的名字 / 稀有度 / 描述<br/>
-/// · 快捷键 <b>Ctrl+Shift+U</b>：一键解锁全部图鉴（测试用，免得每次打包都要重新玩一遍）
+/// · 快捷键 <b>Ctrl+Shift+U</b>：一键解锁全部图鉴。<b>内部测试后门，界面上不显示</b>，
+///   只有被口头告知的人才知道（用户 2026-11-05 要求，不能出现在玩家视野里）。
 /// </summary>
 public class CodexUI : MonoBehaviour
 {
@@ -195,13 +196,14 @@ public class CodexUI : MonoBehaviour
     {
         if (!IsAlive || !root.gameObject.activeSelf) return;
 
-        //一键解锁全图鉴（测试用）
+        //一键解锁全图鉴 + 进度直接拉到最新（测试用）
         if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))
         {
             if (Input.GetKeyDown(KeyCode.U)
                 && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
             {
                 CodexManager.Instance.UnlockAll();
+                PlayerProgress.UnlockEverything();
             }
         }
 
@@ -345,11 +347,8 @@ public class CodexUI : MonoBehaviour
         Text closeText = NewText("Label", closeRt, "×", 34, Color.white, TextAnchor.MiddleCenter);
         Stretch(closeText.rectTransform);
 
-        // ---- 一键解锁提示（小字，玩家看不到重点但开发者能发现） ----
-        Text hint = NewText("Hint", panel, "Ctrl+Shift+U 一键解锁全部", 17,
-            new Color(0.62f, 0.62f, 0.62f, 1f), TextAnchor.LowerRight);
-        SetRect(hint.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
-            new Vector2(-24f, 4f), new Vector2(340f, 24f));
+        //⚠ 不要在这里显示 Ctrl+Shift+U 的提示：那是内部测试用的后门，
+        //只有被口头告知的人才知道，不能出现在玩家界面上。
     }
 
     // ==================================================================
@@ -421,8 +420,8 @@ public class CodexUI : MonoBehaviour
 
                     //格子 / 详情里要显示的「成长值 / 获取金币数」
                     //⚠ 取的是新建实例的值（不含遗物、光环等运行时加成），作为图鉴的基础数值展示
-                    growth = p.growthTime,
-                    coin = p.coin,
+                    growth = p.growthTime.Value(),
+                    coin = p.coin.Value(),
                 });
             }
 
@@ -431,18 +430,19 @@ public class CodexUI : MonoBehaviour
     }
 
     /// <summary>
-    /// 流派排序权重：草 0 / 花 1 / 菇 2 / 果 3 / 无流派 4
+    /// 流派排序权重：草 0 / 花 1 / 菇 2 / 果 3 / 兰 4 / 无流派 5
     /// </summary>
     private static int TribeRank(Plant p)
     {
-        if (p == null || p.SpecialNames == null || p.SpecialNames.Count == 0) return 4;
+        if (p == null || p.SpecialNames == null || p.SpecialNames.Count == 0) return 5;
 
         if (p.SpecialNames.Contains(SpecialName.Grass)) return 0;
         if (p.SpecialNames.Contains(SpecialName.Flower)) return 1;
         if (p.SpecialNames.Contains(SpecialName.Mushroom)) return 2;
         if (p.SpecialNames.Contains(SpecialName.Fruit)) return 3;
+        if (p.SpecialNames.Contains(SpecialName.Orchid)) return 4;
 
-        return 4;
+        return 5;
     }
 
     /// <summary>遗物：稀有度 白 → 绿 → 蓝 → 金，组内按名字</summary>

@@ -15,13 +15,13 @@ public class LotusPlant : Plant
         SpecialNames.Add(SpecialName.Flower);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币；若成熟时玩家水滴为0，额外获得{WaterGain}滴水和{CoinGain}金币。";
+    public override string Description => $"成熟时获得{coin.Value()}金币；若成熟时玩家水滴为0，额外获得{WaterGain}滴水和{CoinGain}金币。";
 
     public override void Maturing()
     {
         if (MatureCount > MatureLimitPerDay) return;
 
-        //必须在 base.Maturing() 之前加成：base 里读的是 Coin（已含 tempCoinBonus）
+        //必须在 base.Maturing() 之前加成：base 里读的是 coin（已含 tempCoinBonus）
         if (MainPlaying.Instance.waterCount == 0)
         {
             MainPlaying.Instance.waterCount += WaterGain;

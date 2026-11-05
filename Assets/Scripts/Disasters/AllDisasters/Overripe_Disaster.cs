@@ -14,6 +14,8 @@ using UnityEngine;
 /// </summary>
 public class Overripe_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Overripe;
+
     public override string DisasterName => "熟过头";
     public override string Description => $"灾难剩余{DisplayRemainDays}天：每天第一株成熟的非白色植物死亡。";
     public override bool IsInstant => false;

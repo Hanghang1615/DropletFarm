@@ -1,8 +1,16 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// 萎靡：灾难期间，每天两个非白色植物金币产出归 0，第二天还原<br/>
+/// <br/>
+/// 加成走 <see cref="BuffType.WitherCurse"/>（来源 = 本灾难），
+/// 每天开始时先把上一轮的诅咒全部摘掉，再重新挑两株挂上。
+/// </summary>
 public class Wither_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Wither;
+
     public override string DisasterName => "萎靡";
     public override string Description => $"灾难剩余{DisplayRemainDays}天：每天两个非白色植物金币产出归0，第二天重置。";
     public override bool IsInstant => false;
@@ -11,7 +19,6 @@ public class Wither_Disaster : DisasterBase
 
     public override int DurationDays => 3;
 
-    private Dictionary<Plant, int> _recordPlants = new Dictionary<Plant, int>();
     private bool _isWaitingFinalRestore;
 
     public override void Activate()
@@ -22,11 +29,10 @@ public class Wither_Disaster : DisasterBase
 
     private void OnAfterDayStart(AfterOneDayStartEventArgs args)
     {
-        // 统一：先恢复上一轮被萎靡的植物
-        RecoverPlants();
-        _recordPlants.Clear();
+        //统一：先撤销上一轮被萎靡的植物的诅咒
+        RemoveAllBuffsOfMine();
 
-        // 如果是等待最后一次恢复，恢复完直接结束灾难
+        //如果是等待最后一次恢复，恢复完直接结束灾难
         if (_isWaitingFinalRestore)
         {
             mp.eventAggregator.Unsubscribe<AfterOneDayStartEventArgs>(OnAfterDayStart);
@@ -34,19 +40,12 @@ public class Wither_Disaster : DisasterBase
             return;
         }
 
-        // 收集候选植物：存活、非白色品质（玉米/杂草/孢子不选）
+        //收集候选植物：存活、非白色品质（玉米/杂草/孢子不选）
         List<Plant> candidates = new List<Plant>();
-        for (int y = 0; y < mp.size; y++)
+        ForEachPlant(p =>
         {
-            for (int x = 0; x < mp.size; x++)
-            {
-                Plant p = mp.plants[y][x];
-                if (p != null && p.rarity != Rarity.White)
-                {
-                    candidates.Add(p);
-                }
-            }
-        }
+            if (p.rarity != Rarity.White) candidates.Add(p);
+        });
 
         int pickCount = Mathf.Min(2, candidates.Count);
         for (int i = 0; i < pickCount; i++)
@@ -55,52 +54,17 @@ public class Wither_Disaster : DisasterBase
             Plant target = candidates[idx];
             candidates.RemoveAt(idx);
 
-            //清零 = 减掉当前全部金币。走 ReduceCoin：金币不会被扣成负数，
-            //返回的实际扣减量记下来，结束时原样加回（中途被别的效果改过也不会加多）
-            _recordPlants[target] = target.ReduceCoin(target.coin);
+            //Add 内部会刷 UI；WitherCurseBuff 会按当前完整金币值倒扣到 0
+            target.buffs.Add(BuffType.WitherCurse, this, 1);
         }
 
         mp.UpdateUIs();
 
         RemainDays--;
-        // 倒计时归零，标记：下一轮开局只做恢复、不再选新植物，然后结束灾难
+        //倒计时归零，标记：下一轮开局只做恢复、不再选新植物，然后结束灾难
         if (RemainDays <= 0)
         {
             _isWaitingFinalRestore = true;
         }
-    }
-
-    private void RecoverPlants()
-    {
-        List<Plant> toRemoveKey = new List<Plant>();
-        foreach (var kvp in _recordPlants)
-        {
-            Plant p = kvp.Key;
-            int originalCoin = kvp.Value;
-
-            // 植物可能这一天里已经死了（销毁时 UI 会被置空）
-            // 用 UI == null 判断存活：Plant 是普通 C# 类，已死对象不等于 null，
-            // 直接 p.UI.UpdateInfos() 会抛空引用，进而中断整个日结流程
-            if (p == null || p.UI == null)
-            {
-                toRemoveKey.Add(p);
-                continue;
-            }
-
-            // 萎靡等价于 p.coin -= originalCoin（originalCoin 是当时**实际**扣掉的量）；
-            // 恢复反向补偿，统一 +=
-            p.coin += originalCoin;
-            p.UI.UpdateInfos();
-            toRemoveKey.Add(p);
-        }
-        foreach (var p in toRemoveKey)
-        {
-            _recordPlants.Remove(p);
-        }
-    }
-
-    public override void End()
-    {
-        base.End();
     }
 }

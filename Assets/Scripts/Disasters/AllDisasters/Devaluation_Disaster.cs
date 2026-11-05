@@ -1,13 +1,16 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// 贬值：灾难期间所有植物金币获取量-1<br/>
-/// 只在灾难开始那一刻对场上植物生效一次，之后新出现的植物靠种下事件补扣，
-/// 结束时按「实际扣掉的量」精确还原（原本就是0金币的植物不会被凭空加回来）
+/// <br/>
+/// 加成走 <see cref="BuffType.DevaluationCurse"/>（来源 = 本灾难），
+/// 灾难一开始对场上所有植物挂上，之后新种下的植物靠种下事件补挂，结束时一次撤销。
 /// </summary>
 public class Devaluation_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Devaluation;
+
     public override string DisasterName => "贬值";
     public override string Description => $"灾难剩余{DisplayRemainDays}天：所有植物金币获取量-1。";
     public override bool IsInstant => false;
@@ -16,87 +19,41 @@ public class Devaluation_Disaster : DisasterBase
 
     public override int DurationDays => 3;
 
-    /// <summary>
-    /// 每株植物实际被扣掉的金币数（用于精确还原）<br/>
-    /// 不用 HashSet 是因为「coin 已经是0」的植物扣0，结束时不能 +1
-    /// </summary>
-    private readonly Dictionary<Plant, int> _deducted = new();
-
     public override void Activate()
     {
         mp.eventAggregator.Subscribe<PlantPlantedEventArgs>(OnPlantPlanted);
-        mp.eventAggregator.Subscribe<PlantDeathEventArgs>(OnPlantDeath);
         mp.eventAggregator.Subscribe<AfterOneDayStartEventArgs>(OnAfterDayStart);
 
         //灾难一开始就对场上所有植物生效，不用等到第二天
-        for (int y = 0; y < mp.size; y++)
-        {
-            for (int x = 0; x < mp.size; x++)
-            {
-                ApplyTo(mp.plants[y][x]);
-            }
-        }
+        ForEachPlant(AddCurse);
 
         base.Activate();
     }
 
-    /// <summary>
-    /// 给一株植物扣1金币（每株只扣一次；coin为0时记扣0，结束时不会凭空加回）
-    /// </summary>
-    private void ApplyTo(Plant p)
-    {
-        if (p == null) return;
-        if (_deducted.ContainsKey(p)) return;
+    /// <summary>给一株植物挂上贬值诅咒（Add 内部会刷 UI，并按新成长值检查「水够就成熟」）</summary>
+    private void AddCurse(Plant p) => p.buffs.Add(BuffType.DevaluationCurse, this, 1);
 
-        //统一走 ReduceCoin：金币不会被扣成负数，返回值就是实际扣减量，正好拿来记账
-        int applied = p.ReduceCoin(1);
-        _deducted[p] = applied;
-
-        p.UI?.UpdateInfos();
-    }
-
-    /// <summary>
-    /// 灾难期间新种下/生成的植物也要贬值
-    /// </summary>
-    private void OnPlantPlanted(PlantPlantedEventArgs e)
-    {
-        ApplyTo(e.plant);
-    }
-
-    /// <summary>
-    /// 死掉的植物不用还原，直接从记录里移除，避免残留引用
-    /// </summary>
-    private void OnPlantDeath(PlantDeathEventArgs e)
-    {
-        if (e.plant != null) _deducted.Remove(e.plant);
-    }
+    /// <summary>灾难期间新种下 / 生成的植物也要贬值</summary>
+    private void OnPlantPlanted(PlantPlantedEventArgs e) => AddCurse(e.plant);
 
     private void OnAfterDayStart(AfterOneDayStartEventArgs args)
     {
-        //过完最后一天：今天只做收尾（End 里精确还原金币），不再算一次生效
+        //过完最后一天：今天只做收尾（End 里撤销诅咒），不再算一次生效
         if (!TickDay()) return;
 
         End();
     }
 
     /// <summary>
-    /// 结束：精确还原所有还活着的植物，并退订全部事件
+    /// 结束：撤销本灾难挂在所有植物上的诅咒，并退订全部事件
     /// </summary>
     public override void End()
     {
-        mp.eventAggregator.Unsubscribe<AfterOneDayStartEventArgs>(OnAfterDayStart);
-        mp.eventAggregator.Unsubscribe<PlantPlantedEventArgs>(OnPlantPlanted);
-        mp.eventAggregator.Unsubscribe<PlantDeathEventArgs>(OnPlantDeath);
+        var agg = MainPlaying.Instance.eventAggregator;
+        agg.Unsubscribe<AfterOneDayStartEventArgs>(OnAfterDayStart);
+        agg.Unsubscribe<PlantPlantedEventArgs>(OnPlantPlanted);
 
-        foreach (var kv in _deducted)
-        {
-            Plant p = kv.Key;
-            if (p == null || p.UI == null) continue;   //已经死掉的植物不用管
-
-            p.coin += kv.Value;
-            p.UI.UpdateInfos();
-        }
-        _deducted.Clear();
+        RemoveAllBuffsOfMine();
 
         base.End();
     }

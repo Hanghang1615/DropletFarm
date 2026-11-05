@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -21,10 +21,10 @@ public class MysteriousGrassPlant : Plant
         }
         MatureCount++;
 
-        GainCoin(Coin);
-        UI.SummonCoinNumber(Coin);
+        GainCoin(coin);
+        UI.SummonCoinNumber(coin);
         water = 0;
-        tempCoinBonus = 0;
+        ClearPerMatureBonuses();
         UI.UpdateInfos();
 
         PlantMaturingEventArgs e = new() { plant = this };

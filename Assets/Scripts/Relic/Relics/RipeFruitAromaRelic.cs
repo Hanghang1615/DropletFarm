@@ -24,7 +24,7 @@ public class RipeFruitAromaRelic : Relic
     /// </summary>
     private const int MaxDepth = 32;
 
-    public RipeFruitAromaRelic() : base(RelicType.RipeFruitAroma, "熟果香", 15, Rarity.Green)
+    public RipeFruitAromaRelic() : base(RelicType.RipeFruitAroma, "熟果香", 15, Rarity.Green, isUnique: true)
     {
 
     }
@@ -81,7 +81,7 @@ public class RipeFruitAromaRelic : Relic
         try
         {
             //不算玩家浇水，走 WaterOnce 共用「否决 / 30次上限 / 成熟」逻辑
-            target.WaterOnce(false, this);
+            target.WaterOnce(WaterSource.None, this);
         }
         finally
         {

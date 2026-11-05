@@ -13,7 +13,7 @@ public class RainShroomPlant : Plant
         SpecialNames.Add(SpecialName.Mushroom);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。场上所有非雨菇植物各生长1次。";
+    public override string Description => $"成熟时获得{coin}金币。场上所有非雨菇植物各生长1次。";
 
     public override void Maturing()
     {
@@ -44,7 +44,7 @@ public class RainShroomPlant : Plant
             if (p == null || p.UI == null) continue;
 
             //不算玩家浇水，统一走浇水队列
-            mp.EnqueueWaterPlant(p, false, this);
+            mp.EnqueueWaterPlant(p, WaterSource.Mushroom, this);
         }
     }
 }

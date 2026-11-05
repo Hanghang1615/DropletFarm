@@ -1,8 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class WeedOvergrow_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.WeedOvergrow;
+
     public override string DisasterName => "杂草丛生";
     public override string Description => $"灾难剩余{DisplayRemainDays}天：每天开始时随机2个空地变成杂草。";
     public override bool IsInstant => false;

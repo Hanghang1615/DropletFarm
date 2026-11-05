@@ -11,9 +11,8 @@ public class GrassRecyclingRelic : Relic
     /// </summary>
     private const float RefundRate = 0.33f;
 
-    public GrassRecyclingRelic() : base(RelicType.GrassRecycling, "小草回收站", 15, Rarity.Green)
+    public GrassRecyclingRelic() : base(RelicType.GrassRecycling, "小草回收站", 15, Rarity.Green, isUnique: true)
     {
-
     }
 
     public override string Description => $"草类植物死亡时，获得其价格{RefundRate * 100f:F0}%的金币。";

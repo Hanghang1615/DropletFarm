@@ -32,7 +32,7 @@ public class CoinDevourVinePlant : Plant
 
         //自身金币值是 0，不给玩家发钱（所以不走 base.Maturing）
         water = 0;
-        tempCoinBonus = 0;
+        ClearPerMatureBonuses();
 
         var mp = MainPlaying.Instance;
 

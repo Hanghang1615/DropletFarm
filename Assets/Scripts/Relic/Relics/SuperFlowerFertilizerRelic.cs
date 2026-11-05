@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -12,22 +11,18 @@ using UnityEngine;
 /// - 季风 / 风滚草会换位，但花类判定不看位置，所以不需要订阅 PlantMoved。<br/>
 /// <br/>
 /// 实现要点：<br/>
-/// - 一律走 <see cref="Plant.ReduceGrowthTime"/>（**成长值保底 1**，并返回**实际减少量**），<br/>
-///   用字典记录实际减了多少，还原时按记录加回 —— 这样「本来就只有 1、减了 0」的植物不会被凭空加回去。<br/>
-/// - 减少成长值可能让**已有的水突然够用 → 立即成熟**（甚至成熟即死），所以刷新 UI 必须用 `?.`，<br/>
-///   并用 refreshing / dirty 做重入保护。
+/// - 加成全走 <see cref="BuffType.SuperFlowerFertilizerGain"/>（来源 = 本遗物，<b>每株花类固定 1 层</b>），
+///   每层成长值 -1 写在 <see cref="SuperFlowerFertilizerGainBuff"/> 里；<br/>
+/// - <b>成长值保底 1</b> 由 <see cref="Data.minValue"/> 保证（Plant 构造时设的），不需要手动夹；<br/>
+/// - 减少成长值可能让**已有的水突然够用 → 立即成熟**（甚至成熟即死），
+///   所以用 refreshing / dirty 做重入保护（刷新 UI / 成熟检查由 BuffManager 自己完成）。
 /// </summary>
 public class SuperFlowerFertilizerRelic : Relic
 {
     /// <summary>
-    /// 每株花类减少的成长值
+    /// 每株花类减少的成长值（数字只用于描述，实际值在 <see cref="SuperFlowerFertilizerGainBuff"/>）
     /// </summary>
     private const int GrowthReduce = 1;
-
-    /// <summary>
-    /// 本遗物实际给每株植物减了多少成长值（用于精确还原）
-    /// </summary>
-    private readonly Dictionary<Plant, int> appliedGrowth = new();
 
     /// <summary>是否正在重算（减成长值可能连锁成熟/死亡，进而再次请求重算）</summary>
     private bool refreshing;
@@ -47,11 +42,11 @@ public class SuperFlowerFertilizerRelic : Relic
         var mp = MainPlaying.Instance;
         if (mp == null) return;
 
-        appliedGrowth.Clear();
-
         var agg = mp.eventAggregator;
         agg.Subscribe<PlantPlantedEventArgs>(OnPlanted);
         agg.Subscribe<PlantDeathEventArgs>(OnPlantDeath);
+        //流派标签变了（「我全都要」「花之痴迷」补/撤花标签）也要重算
+        agg.Subscribe<PlantSpecialNameChangedEventArgs>(OnSpecialNameChanged);
 
         Refresh();
     }
@@ -64,34 +59,18 @@ public class SuperFlowerFertilizerRelic : Relic
             var agg = mp.eventAggregator;
             agg.Unsubscribe<PlantPlantedEventArgs>(OnPlanted);
             agg.Unsubscribe<PlantDeathEventArgs>(OnPlantDeath);
+            agg.Unsubscribe<PlantSpecialNameChangedEventArgs>(OnSpecialNameChanged);
         }
 
-        //卖掉遗物：把成长值加回去（已死的植物不用管）
-        List<Plant> keys = new(appliedGrowth.Keys);
-        foreach (Plant p in keys)
-        {
-            if (p == null) continue;
-
-            if (!appliedGrowth.TryGetValue(p, out int value)) continue;
-
-            //已经死了：不还原（Destroy 把 UI 置空）
-            if (p.UI == null) continue;
-
-            p.growthTime += value;
-            p.UI?.UpdateInfos();
-        }
-        appliedGrowth.Clear();
+        //卖掉遗物：撤销本遗物施加的全部加成
+        ForEachLivingPlant(p => p.buffs.RemoveAllFrom(this));
     }
 
     private void OnPlanted(PlantPlantedEventArgs e) => Refresh();
 
-    private void OnPlantDeath(PlantDeathEventArgs e)
-    {
-        //死掉的植物不用还原，直接从记录里移除
-        if (e.plant != null) appliedGrowth.Remove(e.plant);
+    private void OnSpecialNameChanged(PlantSpecialNameChangedEventArgs e) => Refresh();
 
-        Refresh();
-    }
+    private void OnPlantDeath(PlantDeathEventArgs e) => Refresh();
 
     /// <summary>
     /// 重算全场花类的成长值减成（可反复调用，结果始终与当前场地一致）
@@ -127,61 +106,26 @@ public class SuperFlowerFertilizerRelic : Relic
         var mp = MainPlaying.Instance;
         if (mp == null || mp.plants == null) return;
 
-        //1) 当前应该被减成长值的花类
-        HashSet<Plant> should = new();
         for (int y = 0; y < mp.size; y++)
         {
             for (int x = 0; x < mp.size; x++)
             {
                 Plant p = mp.plants[y][x];
-                if (p == null || p.UI == null || p.SpecialNames == null) continue;
-                if (!p.SpecialNames.Contains(SpecialName.Flower)) continue;
+                if (p == null || p.UI == null) continue;
 
-                should.Add(p);
+                //是花类就该有 1 层（成长值 -1），不再是花类就该 0 层
+                int want = IsFlower(p) ? 1 : 0;
+                int have = p.buffs.GetStack(BuffType.SuperFlowerFertilizerGain, this);
+
+                if (want == have) continue;
+
+                p.buffs.Add(BuffType.SuperFlowerFertilizerGain, this, want - have);
             }
         }
+    }
 
-        //2) 已经死了 / 已经不是花类的：还原（死了的直接扔记录）
-        List<Plant> keys = new(appliedGrowth.Keys);
-        foreach (Plant p in keys)
-        {
-            if (p == null)
-            {
-                appliedGrowth.Remove(p);
-                continue;
-            }
-
-            if (p.UI == null)
-            {
-                appliedGrowth.Remove(p);
-                continue;
-            }
-
-            if (should.Contains(p)) continue;
-
-            //不再算花类（例如「花之痴迷」被卖掉）：把成长值加回去
-            if (appliedGrowth.TryGetValue(p, out int value) && value > 0)
-            {
-                p.growthTime += value;
-                p.UI?.UpdateInfos();
-            }
-
-            appliedGrowth.Remove(p);
-        }
-
-        //3) 还没减过的花类：减
-        foreach (Plant p in should)
-        {
-            if (p == null || p.UI == null) continue;
-
-            int have = appliedGrowth.TryGetValue(p, out int v) ? v : 0;
-            if (have >= GrowthReduce) continue;   //已经减到位
-
-            //ReduceGrowthTime 自带保底 1，并返回实际减少量
-            int actual = p.ReduceGrowthTime(GrowthReduce - have);
-            appliedGrowth[p] = have + actual;
-
-            p.UI?.UpdateInfos();   //可能已经被「突然够水而成熟」连锁弄死了
-        }
+    private static bool IsFlower(Plant p)
+    {
+        return p.SpecialNames != null && p.SpecialNames.Contains(SpecialName.Flower);
     }
 }

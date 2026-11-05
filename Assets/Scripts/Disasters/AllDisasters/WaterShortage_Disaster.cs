@@ -1,9 +1,11 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class WaterShortage_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.WaterShortage;
+
     public override string DisasterName => "缺水";
     public override string Description => $"灾难剩余{DisplayRemainDays}天：每天开始时失去2滴水。";
     public override bool IsInstant => false;

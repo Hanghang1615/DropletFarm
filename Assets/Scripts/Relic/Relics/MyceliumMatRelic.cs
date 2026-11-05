@@ -3,9 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// 菌毯：绿色品质，价格15，唯一<br/>
-/// 植物生长时，若不是玩家浇水，其上下左右4格随机 1 株蘑菇类植物有 40% 概率生长1次<br/>
+/// 植物生长时，<b>若是蘑菇浇水</b>，其上下左右4格随机 1 株蘑菇类植物有 40% 概率生长1次<br/>
 /// <br/>
-/// ⚠️ 菌毯自己给的那次生长也是「非玩家浇水」，按需求**不再触发菌毯**：<br/>
+/// ⚠️ 菌毯自己给的那次生长也是「蘑菇浇水」，按需求**不再触发菌毯**：<br/>
 /// 用 `granting` 标记包住 WaterOnce，嵌套的 PlantGrew 回调看到标记直接返回，
 /// 天然不会递归、也不需要深度上限。
 /// </summary>
@@ -26,7 +26,7 @@ public class MyceliumMatRelic : Relic
 
     }
 
-    public override string Description => $"植物生长时，若不是玩家浇水，其上下左右4格随机1株蘑菇类植物有{TriggerChance * 100f:F0}%概率生长1次。";
+    public override string Description => $"植物生长时，若是蘑菇浇水，其上下左右4格随机1株蘑菇类植物有{TriggerChance * 100f:F0}%概率生长1次。";
 
     public override void Activate()
     {
@@ -40,12 +40,12 @@ public class MyceliumMatRelic : Relic
     }
 
     /// <summary>
-    /// 有植物生长（非玩家浇水）：随机让一株蘑菇邻居也长一次
+    /// 有植物生长（蘑菇浇水）：随机让一株蘑菇邻居也长一次
     /// </summary>
     private void OnPlantGrew(PlantGrewEventArgs e)
     {
-        //玩家手动浇水不算
-        if (e.isPlayerWater) return;
+        //只要蘑菇浇水（玩家浇水 / 遗物 / 灾难都不算）
+        if (!e.water.isMushroomWater) return;
 
         //菌毯自己造成的那次生长不再触发菌毯
         if (granting) return;
@@ -89,8 +89,9 @@ public class MyceliumMatRelic : Relic
         granting = true;
         try
         {
-            //不算玩家浇水，走 WaterOnce 共用「否决 / 30次上限 / 成熟」逻辑
-            target.WaterOnce(false, this);
+            //菌毯喂的是蘑菇，所以算「蘑菇浇水」（成长基金 / 汇流 会认）
+            //走 WaterOnce 共用「否决 / 30次上限 / 成熟」逻辑
+            target.WaterOnce(WaterSource.Mushroom, this);
         }
         finally
         {

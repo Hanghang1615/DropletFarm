@@ -18,7 +18,7 @@ public class HumusRelic : Relic
     /// <summary>
     /// 每株受影响的草生长几次
     /// </summary>
-    private const int GrowTimes = 2;
+    private const int GrowTimes = 1;
 
     /// <summary>
     /// 一次批次最多处理多少个草类死亡（含连锁产生的）
@@ -35,7 +35,7 @@ public class HumusRelic : Relic
     /// </summary>
     private bool processing;
 
-    public HumusRelic() : base(RelicType.Humus, "腐殖土", 30, Rarity.Blue, isUnique: true)
+    public HumusRelic() : base(RelicType.Humus, "腐殖土", 15, Rarity.Green, isUnique: true)
     {
 
     }
@@ -91,7 +91,7 @@ public class HumusRelic : Relic
     }
 
     /// <summary>
-    /// 处理一次草类死亡：让它上下左右4格的草各生长2次
+    /// 处理一次草类死亡：让它上下左右4格的草各生长1次
     /// </summary>
     private void HandleOneDeath(Plant dead)
     {
@@ -130,7 +130,7 @@ public class HumusRelic : Relic
                 if (p == null || p.UI == null) break;
 
                 //不算玩家浇水，走 WaterOnce 共用「否决 / 30次上限 / 成熟」逻辑
-                p.WaterOnce(false, this);
+                p.WaterOnce(WaterSource.None, this);
             }
         }
     }

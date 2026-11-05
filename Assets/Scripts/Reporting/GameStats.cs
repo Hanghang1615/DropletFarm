@@ -18,11 +18,6 @@ using UnityEngine;
 /// </summary>
 public static class GameStats
 {
-    /// <summary>
-    /// 总开关（回归测试会关掉，避免跑测试时往报告目录里灌文件）
-    /// </summary>
-    public static bool Enabled = true;
-
     // ==================================================================
     // 聚合容器
     // ==================================================================
@@ -32,6 +27,14 @@ public static class GameStats
 
     /// <summary>遗物：累计为玩家赚到的金币（<b>不含回收返还</b>）</summary>
     private static readonly Dictionary<RelicType, int> relicCoin = new();
+
+    /// <summary>
+    /// 遗物：累计<b>辅助</b>多赚到的金币（靠加成让植物多产出的那部分）<br/>
+    /// <b>单开一个桶</b>：这笔钱在上面的 <see cref="plantCoin"/> 里已经全算给植物了，
+    /// 混进 <see cref="relicCoin"/> 会让报告重复统计。玩家看到的应该是
+    /// 「植物赚了 X」+「遗物还额外帮忙多赚了 Y（Y 含在 X 里）」。
+    /// </summary>
+    private static readonly Dictionary<RelicType, int> relicAssistCoin = new();
 
     /// <summary>遗物：累计为玩家赚到的水</summary>
     private static readonly Dictionary<RelicType, int> relicWater = new();
@@ -112,6 +115,7 @@ public static class GameStats
     {
         plantCoin.Clear();
         relicCoin.Clear();
+        relicAssistCoin.Clear();
         relicWater.Clear();
 
         plantGrowthGiven.Clear();
@@ -134,7 +138,7 @@ public static class GameStats
     /// <summary>某类植物为玩家赚了钱</summary>
     public static void AddPlantCoin(PlantType type, int amount)
     {
-        if (!Enabled || amount <= 0) return;
+        if (amount <= 0) return;
 
         plantCoin.TryGetValue(type, out int old);
         plantCoin[type] = old + amount;
@@ -143,16 +147,28 @@ public static class GameStats
     /// <summary>某类遗物为玩家赚了钱（回收返还<b>不算</b>，走 <see cref="AddRelicRefund"/>）</summary>
     public static void AddRelicCoin(RelicType type, int amount)
     {
-        if (!Enabled || amount <= 0) return;
+        if (amount <= 0) return;
 
         relicCoin.TryGetValue(type, out int old);
         relicCoin[type] = old + amount;
     }
 
+    /// <summary>
+    /// 某类遗物<b>辅助</b>多赚了多少钱（通过金币加成让植物多产出的部分）<br/>
+    /// 与 <see cref="AddRelicCoin"/> 分开记账：这笔钱在植物收益里已经算过了
+    /// </summary>
+    public static void AddRelicAssistCoin(RelicType type, int amount)
+    {
+        if (amount <= 0) return;
+
+        relicAssistCoin.TryGetValue(type, out int old);
+        relicAssistCoin[type] = old + amount;
+    }
+
     /// <summary>某类遗物为玩家赚了水</summary>
     public static void AddRelicWater(RelicType type, int amount)
     {
-        if (!Enabled || amount <= 0) return;
+        if (amount <= 0) return;
 
         relicWater.TryGetValue(type, out int old);
         relicWater[type] = old + amount;
@@ -164,11 +180,11 @@ public static class GameStats
 
     /// <summary>
     /// 记录「<paramref name="source"/> 让 <paramref name="target"/> 额外生长了 1 次」<br/>
-    /// 只由 <see cref="Plant.WaterOnce"/> 在 <c>isPlayerWater == false</c> 且有 source 时调用
+    /// 只由 <see cref="Plant.WaterOnce"/> 在 <c>water.isPlayerWater == false</c> 且有 source 时调用
     /// </summary>
     public static void AddGrowth(object source, Plant target)
     {
-        if (!Enabled || source == null || target == null) return;
+        if (source == null || target == null) return;
 
         if (source is Plant fromPlant)
         {
@@ -188,7 +204,7 @@ public static class GameStats
     /// </summary>
     public static void AddMaturity(object source, Plant target)
     {
-        if (!Enabled || source == null || target == null) return;
+        if (source == null || target == null) return;
 
         if (source is Plant fromPlant)
         {
@@ -216,7 +232,7 @@ public static class GameStats
     {
         if (matureAction == null) return;
 
-        if (!Enabled || source == null || target == null)
+        if (source == null || target == null)
         {
             matureAction();
             return;
@@ -235,7 +251,7 @@ public static class GameStats
     /// <summary>买了一株植物，花了多少钱</summary>
     public static void AddPlantSpend(int amount)
     {
-        if (!Enabled || amount < 0) return;
+        if (amount < 0) return;
 
         spend.plantCount++;
         spend.plantCoin += amount;
@@ -247,7 +263,6 @@ public static class GameStats
     /// </summary>
     public static void CancelPlantSpend(int amount)
     {
-        if (!Enabled) return;
 
         if (spend.plantCount > 0) spend.plantCount--;
 
@@ -258,7 +273,7 @@ public static class GameStats
     /// <summary>刷新了一次商店，花了多少钱（免费刷新传 0，只计次数）</summary>
     public static void AddRefreshSpend(int amount)
     {
-        if (!Enabled || amount < 0) return;
+        if (amount < 0) return;
 
         spend.refreshCount++;
         spend.refreshCoin += amount;
@@ -267,7 +282,7 @@ public static class GameStats
     /// <summary>买了一次除草剂，花了多少钱</summary>
     public static void AddHerbicideSpend(int amount)
     {
-        if (!Enabled || amount < 0) return;
+        if (amount < 0) return;
 
         spend.herbicideCount++;
         spend.herbicideCoin += amount;
@@ -276,7 +291,7 @@ public static class GameStats
     /// <summary>买了一个遗物，花了多少钱</summary>
     public static void AddRelicSpend(int amount)
     {
-        if (!Enabled || amount < 0) return;
+        if (amount < 0) return;
 
         spend.relicCount++;
         spend.relicCoin += amount;
@@ -285,7 +300,7 @@ public static class GameStats
     /// <summary>回收了一个遗物，返还了多少钱（<b>明确不计入遗物收益</b>）</summary>
     public static void AddRelicRefund(int amount)
     {
-        if (!Enabled || amount <= 0) return;
+        if (amount <= 0) return;
 
         spend.relicRefundCoin += amount;
     }
@@ -300,7 +315,7 @@ public static class GameStats
     /// </summary>
     public static void LogPlantPlanted(Plant plant, int x, int y)
     {
-        if (!Enabled || plant == null) return;
+        if (plant == null) return;
 
         int day = CurrentDay;
         int row = y + 1;
@@ -322,7 +337,7 @@ public static class GameStats
     /// <summary>「第x天，第x排x列xx植物死亡了」（所有死亡都记：灾难/被顶替/互杀/除草剂/自己枯死）</summary>
     public static void LogPlantDeath(Plant plant, int x, int y)
     {
-        if (!Enabled || plant == null) return;
+        if (plant == null) return;
 
         int day = CurrentDay;
         int row = y + 1;
@@ -344,7 +359,7 @@ public static class GameStats
     /// <summary>「第x天，xx遗物被购买」</summary>
     public static void LogRelicBought(Relic relic)
     {
-        if (!Enabled || relic == null) return;
+        if (relic == null) return;
 
         int day = CurrentDay;
         string name = RelicName(relic.type);
@@ -362,7 +377,7 @@ public static class GameStats
     /// <summary>「第x天，xx遗物被回收」</summary>
     public static void LogRelicSold(Relic relic)
     {
-        if (!Enabled || relic == null) return;
+        if (relic == null) return;
 
         int day = CurrentDay;
         string name = RelicName(relic.type);
@@ -380,7 +395,7 @@ public static class GameStats
     /// <summary>「第x天，xx灾难发生了」（不记结束）</summary>
     public static void LogDisaster(string disasterName)
     {
-        if (!Enabled || string.IsNullOrEmpty(disasterName)) return;
+        if (string.IsNullOrEmpty(disasterName)) return;
 
         int day = CurrentDay;
 
@@ -405,7 +420,6 @@ public static class GameStats
     /// </summary>
     public static void LogRent(int day, int coinBefore, int rent, int coinAfter, bool paid = true)
     {
-        if (!Enabled) return;
 
         rents.Add(new RentRecord(day, coinBefore, rent, coinAfter, paid));
 
@@ -452,7 +466,12 @@ public static class GameStats
         //---- 排行 ----
         report.plantCoinTop = RankPlant(plantCoin, ReportKinds.RankCoin, 10);
         report.relicCoinTop = RankRelic(relicCoin, ReportKinds.RankCoin, 5);
+        report.relicAssistCoinTop = RankRelic(relicAssistCoin, ReportKinds.RankAssistCoin, 5);
         report.relicWaterRank = RankRelic(relicWater, ReportKinds.RankWater, int.MaxValue);
+
+        //辅助收益合计（报告里用来解释「不与植物收益重复」）
+        report.assistCoinTotal = 0;
+        for (int i = 0; i < report.relicAssistCoinTop.Count; i++) report.assistCoinTotal += report.relicAssistCoinTop[i].amount;
 
         report.plantGrowthTop = RankPlant(plantGrowthGiven, ReportKinds.RankGrowth, 5);
         report.plantMatureTop = RankPlant(plantMatureGiven, ReportKinds.RankMature, 5);

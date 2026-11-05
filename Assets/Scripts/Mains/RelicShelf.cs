@@ -359,7 +359,7 @@ public class RelicShelf
     /// <summary>
     /// 重新上架遗物（没买走的也换新的）<br/>
     /// 调用时机：<see cref="MainPlaying.Init"/>（开局）、<see cref="MainPlaying.OneDayEnd"/> 的补货节点
-    /// （每 2 天，与植物同步）、回归测试收尾<br/>
+    /// （每 2 天，与植物同步）<br/>
     /// 共 <see cref="MainPlaying.RelicProductSlotCount"/> 个，同屏保证不会出现相同的遗物
     /// </summary>
     public void RefreshRelicProductOnNewDay()

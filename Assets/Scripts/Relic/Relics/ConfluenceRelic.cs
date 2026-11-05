@@ -2,12 +2,12 @@ using UnityEngine;
 
 /// <summary>
 /// 汇流：金色品质，价格50，唯一<br/>
-/// 场上植物生长时，若不是玩家浇水，则有20%概率不生长，改为获得1滴水
+/// 场上植物生长时，若是<b>蘑菇浇水</b>，则有20%概率不生长，改为获得1滴水
 /// </summary>
 public class ConfluenceRelic : Relic
 {
     /// <summary>
-    /// 把一次「非玩家浇水的生长」变成 1 滴水的概率
+    /// 把一次「蘑菇浇水的生长」变成 1 滴水的概率
     /// </summary>
     private const float RedirectChance = 0.20f;
 
@@ -21,7 +21,7 @@ public class ConfluenceRelic : Relic
 
     }
 
-    public override string Description => $"场上植物生长时，若不是玩家浇水，则有{RedirectChance * 100f:F0}%概率不生长，改为获得{WaterPerRedirect}滴水。";
+    public override string Description => $"场上植物生长时，若是蘑菇浇水，则有{RedirectChance * 100f:F0}%概率不生长，改为获得{WaterPerRedirect}滴水。";
 
     public override void Activate()
     {
@@ -34,12 +34,12 @@ public class ConfluenceRelic : Relic
     }
 
     /// <summary>
-    /// 生长前否决钩子：非玩家浇水的生长有概率被换成 1 滴水
+    /// 生长前否决钩子：蘑菇浇水的生长有概率被换成 1 滴水
     /// </summary>
     private void OnPlantWatered(PlantWateredEventArgs e)
     {
-        //玩家手动浇水不受影响
-        if (e.isPlayerWater) return;
+        //只要蘑菇浇水
+        if (!e.water.isMushroomWater) return;
 
         //已经被别的效果否决了（将来若有其它遗物），不再重复结算
         if (!e.CanWater) return;

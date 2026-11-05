@@ -26,7 +26,7 @@ public class LeafUmbrellaPlant : Plant
         //无流派：不加任何 SpecialName
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。种下后，周围8格植物死亡时，阻挡其死亡并使自身死亡。";
+    public override string Description => $"成熟时获得{coin}金币。种下后，周围8格植物死亡时，阻挡其死亡并使自身死亡。";
 
     /// <summary>
     /// 是否愿意替相邻植物死。<br/>

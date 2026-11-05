@@ -14,6 +14,8 @@ using UnityEngine;
 /// </summary>
 public class Scramble_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Scramble;
+
     public override string DisasterName => "争抢";
     public override string Description => "立即将一株非白色植物变为菟丝子";
     public override bool IsInstant => true;

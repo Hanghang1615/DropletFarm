@@ -9,7 +9,7 @@ using UnityEngine;
 /// - **每株单独计数**：A 成熟 5 次、B 成熟 5 次，各自触发。<br/>
 /// - 触发后**该株计数归零**，重新累 5 次。<br/>
 /// - 「每天最多 2 次」限的是**遗物整体**：一天触发满 2 次后当天不再触发（也不再计数），第二天恢复。<br/>
-/// - 触发时全场所有植物（**含刚成熟的这一株**）`WaterOnce(false)` 1 次。<br/>
+/// - 触发时全场所有植物（**含刚成熟的这一株**）`WaterOnce(WaterSource.None)` 1 次。<br/>
 /// - 必须先快照成 List 再遍历：生长会连锁成熟/死亡/生成新植物。<br/>
 /// - 连锁保护：触发时全场生长可能又让某些植物成熟并再次触发本遗物，这里用 `triggering` 标记
 ///   保证**一次触发只在最外层结算**（否则会指数级膨胀）。
@@ -132,7 +132,7 @@ public class HarvestHourglassRelic : Relic
                 //前面的生长可能已经把它弄死了
                 if (p == null || p.UI == null) continue;
 
-                p.WaterOnce(false, this);
+                p.WaterOnce(WaterSource.None, this);
             }
         }
         finally

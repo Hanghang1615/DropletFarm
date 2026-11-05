@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,10 +20,10 @@ public class SporeMushroomPlant : Plant
         }
         MatureCount++;
 
-        GainCoin(Coin);
-        UI.SummonCoinNumber(Coin);
+        GainCoin(coin);
+        UI.SummonCoinNumber(coin);
         water = 0;
-        tempCoinBonus = 0;
+        ClearPerMatureBonuses();
         UI.UpdateInfos();
 
         PlantMaturingEventArgs e = new() { plant = this };

@@ -9,7 +9,7 @@ public class ShatteredGoldFlowerPlant : Plant
         SpecialNames.Add(SpecialName.Flower);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币，有60%概率额外获得1金币。";
+    public override string Description => $"成熟时获得{coin}金币，有60%概率额外获得1金币。";
 
     public override void Maturing()
     {
@@ -26,10 +26,10 @@ public class ShatteredGoldFlowerPlant : Plant
         {
             extCoin = 1;
         }
-        GainCoin(Coin + extCoin);
-        UI.SummonCoinNumber(Coin + extCoin);
+        GainCoin(coin + extCoin);
+        UI.SummonCoinNumber(coin + extCoin);
         water = 0;
-        tempCoinBonus = 0;
+        ClearPerMatureBonuses();
         UI.UpdateInfos();
 
         PlantMaturingEventArgs e = new() { plant = this };

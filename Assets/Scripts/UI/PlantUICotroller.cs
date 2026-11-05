@@ -36,6 +36,31 @@ public class PlantUICotroller : MonoBehaviour,
     /// </summary>
     private bool isShow = false;
 
+    // ==================================================================
+    // 飘字合批缓冲
+    // ==================================================================
+
+    /// <summary>本帧累积待飘的水数（<see cref="FlushNumbers"/> 用完归零）</summary>
+    private int pendingWater;
+
+    /// <summary>本帧累积待飘的金币数（<see cref="FlushNumbers"/> 用完归零）</summary>
+    private int pendingCoin;
+
+    // ==================================================================
+    // UpdateInfos 脏标记（没变的文字不重新赋值，避免 Text 重建布局）
+    // ==================================================================
+
+    private string lastGrowText;
+    private string lastWaterText;
+    private string lastCoinText;
+    private string lastMatureCountText;
+
+    /// <summary>上一次套的稀有度颜色（重复 Apply 会 SetColor + SetActive，没必要）</summary>
+    private Rarity lastRarity = (Rarity)(-1);
+
+    /// <summary>上一次的按钮可用性（-1 未初始化；0 不可用；1 可用）</summary>
+    private int lastInteractable = -1;
+
     /// <summary>
     /// 所在Canvas，射线检测时用来取正确的相机
     /// </summary>
@@ -69,6 +94,18 @@ public class PlantUICotroller : MonoBehaviour,
     {
         plant = p;
         p.UI = this;
+
+        //换了植物：清掉文本/稀有度/按钮状态的缓存，否则新植物会沿用旧植物的显示
+        lastGrowText = null;
+        lastWaterText = null;
+        lastCoinText = null;
+        lastMatureCountText = null;
+        lastRarity = (Rarity)(-1);
+        lastInteractable = -1;
+
+        //旧植物没来得及飘的数字也不要了
+        pendingWater = 0;
+        pendingCoin = 0;
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -78,8 +115,8 @@ public class PlantUICotroller : MonoBehaviour,
         if (!MainPlaying.Instance.ShowDescriptionUI) return;
 
         isShow = true;
-        //使用全局唯一的Tooltip：只赋值文本+按目标位置摆放+激活，全程不切换父物体
-        MainPlaying.Instance.Tooltip.Show(plant, PlantButton.transform as RectTransform);
+        //使用全局唯一的Tooltip + Buff 面板：只赋值文本+按目标位置摆放+激活，全程不切换父物体
+        MainPlaying.Instance.ShowPlantDescription(plant, PlantButton.transform as RectTransform);
     }
 
     public void OnPointerExit(PointerEventData eventData)
@@ -112,8 +149,8 @@ public class PlantUICotroller : MonoBehaviour,
         if (!isShow) return;
 
         isShow = false;
-        //只关闭属于自己的Tooltip，避免误关其他格子的
-        MainPlaying.Instance?.Tooltip?.HideIfOwner(plant);
+        //只关闭属于自己的Tooltip / Buff面板，避免误关其他格子的
+        MainPlaying.Instance?.HidePlantDescription(plant);
     }
 
     private void OnDisable()
@@ -145,6 +182,15 @@ public class PlantUICotroller : MonoBehaviour,
     /// <summary>金币飘字颜色（黄）</summary>
     private static readonly Color CoinNumberColor = new Color(1f, 1f, 0f);
 
+    /// <summary>飘字的基础字号（预制体上 Text 的初始值）</summary>
+    private const int NumberBaseFontSize = 30;
+
+    /// <summary>数值大到把这个倍数时字号到达上限（<see cref="NumberMaxFontScale" /> 倍）</summary>
+    private const int NumberFontFullScaleValue = 50;
+
+    /// <summary>字号最大放大倍数</summary>
+    private const float NumberMaxFontScale = 3f;
+
     /// <summary>
     /// 生成一个落在基准点附近的随机偏移
     /// </summary>
@@ -157,20 +203,40 @@ public class PlantUICotroller : MonoBehaviour,
 
     /// <summary>
     /// 在格子上方飘一个水数字（青色）<br/>
-    /// 基准位置附近随机抖一下，连续触发时不会完全重叠
+    /// <b>不立即生成物体</b>：只累加到本帧缓冲区，等 <see cref="FlushNumbers"/> 合并成一个「+N」
     /// </summary>
     public void SummonWaterNumber(int number)
     {
-        SummonNumber(number, WaterNumberColor, WaterNumberXOffset);
+        pendingWater += number;
     }
 
     /// <summary>
     /// 在格子上方飘一个金币数字（黄色）<br/>
-    /// 基准位置附近随机抖一下，连续触发时不会完全重叠
+    /// <b>不立即生成物体</b>：只累加到本帧缓冲区，等 <see cref="FlushNumbers"/> 合并成一个「+N」
     /// </summary>
     public void SummonCoinNumber(int number)
     {
-        SummonNumber(number, CoinNumberColor, CoinNumberXOffset);
+        pendingCoin += number;
+    }
+
+    /// <summary>
+    /// 把本帧累积的飘字真正生成出来（每批浇水结算完后调一次）<br/>
+    /// <br/>
+    /// <b>为什么不每次浇水都生成：</b> 蘑菇流 / 高堆滋养一次能触发几百次浇水，
+    /// 每次 <c>Instantiate</c> 一个飘字 + 延迟 <c>Destroy</c> 会直接把帧卡死。
+    /// 合批后一次浇水风暴最多每格生成 2 个物体（水 / 金币各一）。
+    /// </summary>
+    public void FlushNumbers()
+    {
+        if (pendingWater == 0 && pendingCoin == 0) return;
+
+        int water = pendingWater;
+        int coin = pendingCoin;
+        pendingWater = 0;
+        pendingCoin = 0;
+
+        if (water != 0) SummonNumber(water, WaterNumberColor, WaterNumberXOffset);
+        if (coin != 0) SummonNumber(coin, CoinNumberColor, CoinNumberXOffset);
     }
 
     /// <summary>
@@ -200,40 +266,93 @@ public class PlantUICotroller : MonoBehaviour,
         text.color = color;
         text.text = number < 0 ? $"{number}" : $"+{number}";
 
+        //数值越大字号越大（最多 3 倍）：一下加 50 会比一下加 1 明显得多
+        //基准字号取预制体上的原始值，这样以后在预制体里调大小也不用改代码
+        int baseFontSize = text.fontSize > 0 ? text.fontSize : NumberBaseFontSize;
+
+        int magnitude = Mathf.Abs(number);
+        float progress = Mathf.Clamp01((magnitude - 1f) / (NumberFontFullScaleValue - 1f));
+        float scale = 1f + progress * (NumberMaxFontScale - 1f);
+
+        text.fontSize = Mathf.RoundToInt(baseFontSize * scale);
+
+        //⚠ 预制体是 80×50 + 「Wrap / Truncate」。字号一大就会换行、然后被裁掉，
+        //表现为「加钱多的那次飘字完全没有」。
+        //这里改成双向 Overflow，并按放大倍数同步撑大矩形，让大数字能真正画出来。
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+
+        if (scale > 1f)
+        {
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x * scale, rt.sizeDelta.y * scale);
+        }
+
         Destroy(textObj, 1f);
     }
 
     public void UpdateInfos()
     {
         Name.text = plant.name;
-        Grow.text = plant.growthTime.ToString();
-        Water.text = plant.water.ToString();
-        Coin.text = $"+{plant.Coin}¥";
+
+        //数值后面拼的 ● = 该项被 Buff 改过（颜色区分收益/损失），没 Buff 时为空串
+        //⚠ 只在文本真的变了才赋值：一帧里同一株可能被刷几十次，Text.text 赋值会触发重建布局
+        string growText = $"{plant.growthTime}{plant.GrowthBuffTag}";
+        if (growText != lastGrowText)
+        {
+            lastGrowText = growText;
+            Grow.text = growText;
+        }
+
+        string waterText = plant.water.ToString();
+        if (waterText != lastWaterText)
+        {
+            lastWaterText = waterText;
+            Water.text = waterText;
+        }
+
+        string coinText = $"+{plant.coin}¥{plant.CoinBuffTag}";
+        if (coinText != lastCoinText)
+        {
+            lastCoinText = coinText;
+            Coin.text = coinText;
+        }
 
         //外框颜色 = 稀有度颜色（可重复调用，内部会复用已有的边框）
-        RarityBorder.Apply((RectTransform)transform, plant.rarity);
+        //⚠ 同样只在稀有度真的变了才调：Apply 里有 GetComponent + SetColor + SetActive
+        if (plant.rarity != lastRarity)
+        {
+            lastRarity = plant.rarity;
+            RarityBorder.Apply((RectTransform)transform, plant.rarity);
+        }
 
         var mp = MainPlaying.Instance;
 
         //除草剂模式：玩家是**主动清除**这株植物，不该受「今日成熟次数已用完」限制。
         //否则成熟次数打满的植物按钮点不动，而且没有任何提示，玩家还会卡在除草剂选择模式里出不来。
         //（吞金蔓/神秘草/碎金花这类成长值=1 的植物最容易撞到这个上限）
+        int interactable;
         if (mp != null && mp.Shop.isHerbicideTime)
         {
-            PlantButton.interactable = true;
+            interactable = 1;
         }
         else if (plant.ReachedDailyMatureLimit)
         {
-            PlantButton.interactable = false;
+            interactable = 0;
         }
         else
         {
-            PlantButton.interactable = mp == null || !mp.Shop.isLooking;
+            interactable = (mp == null || !mp.Shop.isLooking) ? 1 : 0;
+        }
+
+        if (interactable != lastInteractable)
+        {
+            lastInteractable = interactable;
+            PlantButton.interactable = interactable == 1;
         }
 
         //刚好用掉最后一个成熟名额时，提示框还开着 —— 立刻把「已达到每日成熟上限」红字补上，
         //否则玩家会以为按钮坏了
-        mp?.Tooltip?.RefreshPlantDescription(plant);
+        mp?.RefreshPlantDescription(plant);
 
         //格子下方的「今日成熟次数/上限」（只在开着时才有开销）
         RefreshMatureCountText();
@@ -265,7 +384,12 @@ public class PlantUICotroller : MonoBehaviour,
         if (MatureCount == null) return;
 
         //上限是现算的（蘑菇潜力之类会改它），所以每次都要重新取
-        MatureCount.text = $"({plant.MatureCount}/{plant.MatureLimitPerDay})";
+        string text = $"({plant.MatureCount}/{plant.MatureLimitPerDay})";
+        if (text != lastMatureCountText)
+        {
+            lastMatureCountText = text;
+            MatureCount.text = text;
+        }
 
         if (!MatureCount.gameObject.activeSelf) MatureCount.gameObject.SetActive(true);
     }

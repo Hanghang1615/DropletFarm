@@ -23,7 +23,7 @@ public class GinsengFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币。每天第一次成熟时，周围8格所有果类植物获取金币数永久+{CoinBonus}。";
+    public override string Description => $"成熟时获得{coin}金币。每天第一次成熟时，周围8格所有果类植物获取金币数永久+{CoinBonus}。";
 
     public override void Summon()
     {
@@ -70,9 +70,8 @@ public class GinsengFruitPlant : Plant
         {
             if (p == null || p.UI == null) continue;
 
-            //永久加成，写基础 coin（遗物加成、临时加成都不受影响）
-            p.coin += CoinBonus;
-            p.UI.UpdateInfos();
+            //永久加成（Add 内部会刷 UI，并按新成长值检查「水够就成熟」）
+            p.buffs.Add(BuffType.GinsengFruitGain, this, CoinBonus);
         }
     }
 

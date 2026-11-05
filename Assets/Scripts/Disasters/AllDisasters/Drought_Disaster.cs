@@ -1,8 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Drought_Disaster : DisasterBase
 {
+    public override DisasterType type => DisasterType.Drought;
+
     public override string DisasterName => "干旱";
     public override string Description => $"灾难剩余{DisplayRemainDays}天：每天开始时清空所有植物的剩余水量。";
     public override bool IsInstant => false;

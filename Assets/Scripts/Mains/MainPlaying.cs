@@ -36,6 +36,12 @@ public class MainPlaying : MonoBehaviour
     /// </summary>
     public PlantTooltip Tooltip;
 
+    /// <summary>
+    /// 植物身上 Buff 的悬浮面板（和 Tooltip 同级，运行时创建，摆 Tooltip 外侧）<br/>
+    /// 只在植物真的有 Buff 时才出现
+    /// </summary>
+    public BuffPanel BuffTip { get; private set; }
+
     public Text DayInfo;
     public Text CoinInfo;
     public Text WaterInfo;
@@ -247,6 +253,18 @@ public class MainPlaying : MonoBehaviour
     }
 
     /// <summary>
+    /// 兜底：把这一帧里没来得及 flush 的飘字补上<br/>
+    /// 正常路径在 <see cref="ProcessWaterQueue"/> / <see cref="OneDayStart"/> 里已经刷过，
+    /// 但「遗物直接催熟」「灾难强制成长」这类不走浇水队列的路径也会累加飘字，
+    /// 这里统一收尾，保证不会因为漏调而一个数字都不显示。<br/>
+    /// 没东西可飘时每格只是一次 <c>pending == 0</c> 判断，开销可以忽略。
+    /// </summary>
+    private void LateUpdate()
+    {
+        FlushAllNumberTexts();
+    }
+
+    /// <summary>
     /// 把所有场上植物格子的「今日成熟次数/上限」文本刷一遍<br/>
     /// M 键切换时调用；平时由各格子的 UpdateInfos 自己维护
     /// </summary>
@@ -291,33 +309,28 @@ public class MainPlaying : MonoBehaviour
         //长按一键浇水：同上
         AutoWater = new AutoWaterController(this);
     }
-
+#region Start
     private void Start()
     {
-        /*
-        //测试开局：(1,1) 一株伞菇，它上下左右四格是雨菇，其余全是大喷菇
-        //⚠ key 是 (y, x)，和 Init 里的 (int y, int x) = kvp.Key 一致，写反会沿对角线镜像
-        onlyTestInitPlants.Add((0, 0), PlantType.FumeShroom);
-        onlyTestInitPlants.Add((0, 1), PlantType.RainShroom);
-        onlyTestInitPlants.Add((0, 2), PlantType.FumeShroom);
-        onlyTestInitPlants.Add((0, 3), PlantType.FumeShroom);
+        //Buff 面板与 Tooltip 同级，运行时创建（场景里不用挂任何东西）
+        EnsureBuffTip();
 
-        onlyTestInitPlants.Add((1, 0), PlantType.RainShroom);
-        onlyTestInitPlants.Add((1, 1), PlantType.UmbrellaMushroom);
-        onlyTestInitPlants.Add((1, 2), PlantType.RainShroom);
-        onlyTestInitPlants.Add((1, 3), PlantType.FumeShroom);
-
-        onlyTestInitPlants.Add((2, 0), PlantType.FumeShroom);
-        onlyTestInitPlants.Add((2, 1), PlantType.RainShroom);
-        onlyTestInitPlants.Add((2, 2), PlantType.FumeShroom);
-        onlyTestInitPlants.Add((2, 3), PlantType.FumeShroom);
-
-        onlyTestInitPlants.Add((3, 0), PlantType.FumeShroom);
-        onlyTestInitPlants.Add((3, 1), PlantType.FumeShroom);
-        onlyTestInitPlants.Add((3, 2), PlantType.FumeShroom);
-        onlyTestInitPlants.Add((3, 3), PlantType.FumeShroom);
-        */
         Init();
+    }
+#endregion
+
+    /// <summary>
+    /// 确保 Buff 面板已创建：挂在 Tooltip 的同一个父容器下，所以和 Tooltip 同级
+    /// </summary>
+    private void EnsureBuffTip()
+    {
+        if (BuffTip != null) return;
+        if (Tooltip == null) return;
+
+        RectTransform parent = Tooltip.transform.parent as RectTransform;
+        if (parent == null) return;
+
+        BuffTip = BuffPanel.Create(parent);
     }
 
     private Dictionary<(int, int), PlantType> onlyTestInitPlants = new();
@@ -328,6 +341,9 @@ public class MainPlaying : MonoBehaviour
         dayCount = 1;
         coefficient = RentIntervalDays;
         waterCount = WaterPerDay;
+
+        //开新局：按存档 / 默认规则定下本局流派（商店只刷这几个流派的植物和遗物）
+        RunTribeSelection.BeginRun();
 
         Shop.ResetForNewGame();
         rentMultiplier = 1f;
@@ -420,25 +436,48 @@ public class MainPlaying : MonoBehaviour
         waterCount = IsRelicOwned(RelicType.IceCream) ? waterCount + waterPerDay : waterPerDay;
 
         //每天重置每个植物的成熟次数
+        List<Plant> dayStartPlants = new(size * size);
+
         for (int y = 0; y < size; y++)
         {
             for (int x = 0; x < size; x++)
             {
-                if (plants[y][x] != null)
-                {
-                    plants[y][x].MatureCount = 0;
-                    plants[y][x].UI.UpdateInfos();
-                }
+                Plant p = plants[y][x];
+                if (p == null) continue;
+
+                p.MatureCount = 0;
+
+                //顺手清掉来源植物已经死掉的 Buff（防订阅泄漏）
+                //⚠ 撤掉光环类 Buff 会让成长值回升，可能当场成熟甚至死亡，所以下面用 ?.
+                p.buffs?.RemoveDeadSources();
+
+                dayStartPlants.Add(p);
             }
         }
+
+        //「滋养」这类：每天开始时的 Buff 效果（会成长，可能连锁成熟 / 死亡，甚至改变场地）
+        foreach (Plant p in dayStartPlants)
+        {
+            if (p == null || p.UI == null) continue;
+
+            p.buffs?.NotifyDayStart();
+        }
+
+        //统一刷格子（上面可能已经改变场地）
+        //⚠ 用 ?. 而不是直接调：NotifyDayStart 可能已经把这株植物弄没了
+        foreach (Plant p in dayStartPlants)
+        {
+            p?.UI?.UpdateInfos();
+        }
+
+        //滋养兑现可能产生大量飘字，这里一次性合并生成
+        FlushAllNumberTexts();
 
         AfterOneDayStartEventArgs afterEvent = AfterOneDayStartEventArgs.Shared;
         eventAggregator.Publish(ref afterEvent);
 
         //新的一天：免费刷新（遗物）重新可用，每天都给一次
         Shop.ResetFreeRefresh();
-
-        //遗物商店不再每天上架，改成和植物一样在 OneDayEnd 的补货节点（每 2 天）刷新
     }
 
     public void OneDayEnd()
@@ -512,6 +551,10 @@ public class MainPlaying : MonoBehaviour
             victory = true;
             surplus = coin;
             reachedFinalDay = true;
+
+            //真正通关（打完第 30 天）→ 内容解锁进度 +1，下一个流派解锁
+            //⚠ 只挂在这里，不能挂在 victory 上：无尽模式里失败也会置 victory = true
+            PlayerProgress.ReportVictory();
         }
 
         //结束的那一天（下面 dayCount++ 之后就取不到了）
@@ -783,9 +826,6 @@ public class MainPlaying : MonoBehaviour
     /// </summary>
     private void GenerateRunReport(bool victory, int endDay, int coinAtEnd, int shortfall, int surplus)
     {
-        //统计被全局关掉时（回归测试）不要写文件，否则测试会往报告目录里灌一堆空报告
-        if (!GameStats.Enabled) return;
-
         try
         {
             RunReport report = GameStats.BuildReport(victory, endDay, coinAtEnd, shortfall, surplus, endlessMode);
@@ -1182,21 +1222,21 @@ public class MainPlaying : MonoBehaviour
     /// <summary>
     /// 待浇水任务队列
     /// </summary>
-    private readonly Queue<(Plant plant, bool isPlayerWater, object source)> _waterQueue = new();
+    private readonly Queue<(Plant plant, WaterSource water, object source)> _waterQueue = new();
 
     /// <summary>
     /// 只入队，不立刻浇水，所有要浇水的逻辑统一调用这个
     /// </summary>
     /// <param name="plant">要浇的植物</param>
-    /// <param name="isPlayerWater">是不是玩家自己浇的</param>
+    /// <param name="water">水来源（玩家 / 蘑菇 / 滋养）；不传 = 纯系统来源</param>
     /// <param name="source">
     /// 造成这次浇水（生长）的植物 / 遗物，<b>只用于对局报告的「生长排行」归属</b>。<br/>
     /// 玩家浇水、灾难逼迫生长等都传 null
     /// </param>
-    public void EnqueueWaterPlant(Plant plant, bool isPlayerWater = false, object source = null)
+    public void EnqueueWaterPlant(Plant plant, WaterSource water = default, object source = null)
     {
         if (plant == null) return;
-        _waterQueue.Enqueue((plant, isPlayerWater, source));
+        _waterQueue.Enqueue((plant, water, source));
     }
 
     /// <summary>消费队列，必须在调用栈全部展开后执行，while循环迭代处理</summary>
@@ -1210,7 +1250,42 @@ public class MainPlaying : MonoBehaviour
             Plant target = PlantItem.plant;
             if (target == null || target.UI == null) continue;
 
-            target.WaterOnce(PlantItem.isPlayerWater, PlantItem.source);
+            target.WaterOnce(PlantItem.water, PlantItem.source);
+        }
+
+        //一整批浇水结算完，把各格累加的飘字合并生成（见 PlantUICotroller.FlushNumbers）
+        FlushAllNumberTexts();
+    }
+
+    /// <summary>
+    /// 把场上所有格子累加的飘字真正生成出来<br/>
+    /// <b>只在「一批浇水全部结算完」时调用</b>（浇水队列消费完 / 日结前后），
+    /// 不要在每次浇水里调 —— 那样就退回成「每次 Instantiate 一个物体」了
+    /// </summary>
+    public void FlushAllNumberTexts()
+    {
+        //植物格子
+        if (plants != null)
+        {
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Plant p = plants[y][x];
+                    if (p == null || p.UI == null) continue;
+
+                    p.UI.FlushNumbers();
+                }
+            }
+        }
+
+        //遗物格子（成长基金 / 花蜜罐 这类会被大量生长反复触发）
+        if (relics != null)
+        {
+            for (int i = 0; i < relics.Length; i++)
+            {
+                relics[i]?.UI?.FlushNumbers();
+            }
         }
     }
 
@@ -1218,7 +1293,7 @@ public class MainPlaying : MonoBehaviour
     public void PlayerWaterPlant(Plant target)
     {
         _waterQueue.Clear(); //清空残留旧任务
-        EnqueueWaterPlant(target, true);
+        EnqueueWaterPlant(target, WaterSource.Player);
         ProcessWaterQueue();
 
         //玩家浇水完成（连锁生长也已结算），遗物在这里追加效果
@@ -1445,6 +1520,39 @@ public class MainPlaying : MonoBehaviour
         {
             Tooltip.Hide();
         }
+
+        //Buff 面板和 Tooltip 是一对，一起收起
+        BuffTip?.Hide();
+    }
+
+    /// <summary>
+    /// 在植物格子旁边显示描述（Tooltip + Buff 面板）<br/>
+    /// <b>所有植物悬停提示都应该走这里</b>，不要单独调 Tooltip.Show，否则 Buff 面板不会跟着出来
+    /// </summary>
+    public void ShowPlantDescription(Plant plant, RectTransform target)
+    {
+        Tooltip?.Show(plant, target);
+        BuffTip?.Show(plant, target);
+    }
+
+    /// <summary>
+    /// 收起某个目标占着的描述（Tooltip + Buff 面板一起）<br/>
+    /// 只有「当前正在展示 requester」时才隐藏，不会误关别的格子
+    /// </summary>
+    public void HidePlantDescription(object requester)
+    {
+        Tooltip?.HideIfOwner(requester);
+        BuffTip?.HideIfOwner(requester);
+    }
+
+    /// <summary>
+    /// 悬停期间植物的数值/Buff 变了：重刷 Tooltip 描述与 Buff 面板<br/>
+    /// （植物成熟、浇水、Buff 到期都会走到这里）
+    /// </summary>
+    public void RefreshPlantDescription(Plant plant)
+    {
+        Tooltip?.RefreshPlantDescription(plant);
+        BuffTip?.RefreshPlant(plant);
     }
 
     #region 遗物系统（逻辑在 RelicShelf，这里只保留场景引用与对外转调）
@@ -1463,7 +1571,7 @@ public class MainPlaying : MonoBehaviour
     /// </summary>
     public const int RelicProductSlotCount = 2;
 
-    // ===== 对外转调：保持原有 API，外部代码与回归测试无需改动 =====
+// ===== 对外转调：保持原有 API 不变 =====
 
     /// <summary>生成遗物格子（按上限生成，实际显示几个由 <see cref="relicSlotCapacity"/> 决定）</summary>
     public void InitRelicSlots() => Relics.InitRelicSlots();
@@ -1670,7 +1778,7 @@ public class MainPlaying : MonoBehaviour
     /// </summary>
     public static int GetDisasterCountOfDay(int day) => DisasterSystem.GetDisasterCountOfDay(day);
 
-    // ===== 对外转调：保持原有 API，灾难子类与回归测试无需改动 =====
+// ===== 对外转调：保持原有 API，灾难子类无需改动 =====
 
     /// <summary>
     /// 当前正在生效的灾难（可以同时存在多个）<br/>

@@ -132,7 +132,7 @@ public class PlantProductUIControl : MonoBehaviour, IPointerEnterHandler, IPoint
 
             Name.text = plant.name;
             Grow.text = plant.growthTime.ToString();
-            Coin.text = $"+{plant.Coin}¥";
+            Coin.text = $"+{plant.coin}¥";
             Price.text = $"价格：{price}";
 
             //外框颜色 = 稀有度颜色

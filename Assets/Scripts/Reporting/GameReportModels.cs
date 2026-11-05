@@ -27,6 +27,12 @@ public static class ReportKinds
     public const string RankWater = "water";
     public const string RankGrowth = "growth";
     public const string RankMature = "mature";
+
+    /// <summary>
+    /// 遗物<b>辅助</b>收益（靠金币加成让植物多赚的那部分）<br/>
+    /// 与 <see cref="RankCoin"/> 分开：这笔钱在植物收益里已经算过了，混在一起会重复统计
+    /// </summary>
+    public const string RankAssistCoin = "assistCoin";
 }
 
 /// <summary>一条「某类东西赚了多少」的记录</summary>
@@ -220,6 +226,15 @@ public class RunReport
 
     /// <summary>遗物收益前 5（只含有收益的）</summary>
     public List<StatRecord> relicCoinTop = new();
+
+    /// <summary>
+    /// 遗物<b>辅助</b>收益前 5（靠金币加成让植物多赚的那部分）<br/>
+    /// ⚠ 这部分钱<b>已经包含</b>在 <see cref="plantCoinTop"/> 里了，不要再加进总收入
+    /// </summary>
+    public List<StatRecord> relicAssistCoinTop = new();
+
+    /// <summary>辅助收益合计（= <see cref="relicAssistCoinTop"/> 各项之和；已含在植物收益里）</summary>
+    public int assistCoinTotal;
 
     /// <summary>遗物赚水排行（有几个写几个）</summary>
     public List<StatRecord> relicWaterRank = new();

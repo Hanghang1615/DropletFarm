@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,7 +9,7 @@ public class DripGrassPlant : Plant
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时获得{Coin}金币，并获得1滴水。";
+    public override string Description => $"成熟时获得{coin}金币，并获得1滴水。";
 
     public override void Maturing()
     {
