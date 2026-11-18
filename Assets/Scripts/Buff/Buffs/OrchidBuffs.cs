@@ -61,26 +61,32 @@ public class NutrientBuff : OrchidMarkerBuff
 }
 
 /// <summary>
-/// <b>娇贵</b>：无特殊效果；每次成长有 <see cref="ChanceFor"/> 概率减少 1 层<br/>
+/// <b>娇贵</b>：无特殊效果；每次成长有概率减少 1 层<br/>
 /// <br/>
 /// 用来消耗「滋养」的层数 —— 植物越娇贵，越难把滋养留到第二天。<br/>
-/// <b>「滋养」自己造成的成长不掉层</b>（否则滋养刚兑现就被自己啃光了）。<br/>
 /// <br/>
-/// 概率默认 75%，持有遗物「兰花土」时降至 40%。<b>每次现算、不缓存</b>，
-/// 所以买下 / 卖掉兰花土都会立即生效（包括面板文案）。
+/// 掉层概率分两档（<b>每次现算、不缓存</b>，所以买下 / 卖掉兰花土都会立即生效）：<br/>
+/// · 普通浇水（玩家 / 蘑菇等）：默认 75%，持有遗物「兰花土」时降至 40%；<br/>
+/// · 滋养浇水：默认 10%，持有兰花土时降至 5%。
 /// </summary>
 public class DelicateBuff : OrchidMarkerBuff
 {
-    /// <summary>基础掉层概率（75%）</summary>
+    /// <summary>普通浇水的掉层概率（75%）</summary>
     public const float BaseLoseChance = 0.75f;
 
-    /// <summary>持有遗物「兰花土」时的掉层概率（40%）</summary>
+    /// <summary>持有遗物「兰花土」时的普通浇水掉层概率（40%）</summary>
     public const float OrchidSoilLoseChance = 0.4f;
+
+    /// <summary>滋养浇水的掉层概率（10%）</summary>
+    public const float NutrientLoseChance = 0.1f;
+
+    /// <summary>持有遗物「兰花土」时的滋养浇水掉层概率（5%）</summary>
+    public const float OrchidSoilNutrientLoseChance = 0.05f;
 
     public DelicateBuff() : base(isBuff: false) { }
 
     /// <summary>
-    /// 当前实际生效的掉层概率（已夹到 0~1）<br/>
+    /// 当前实际生效的<b>普通浇水</b>掉层概率（已夹到 0~1）<br/>
     /// <b>不缓存、不存静态</b>：直接问「遗物栏里有没有兰花土」，
     /// 这样卖遗物 / 换局都自动回到 75%，也不会出现静态变量跨局泄漏。
     /// </summary>
@@ -94,20 +100,31 @@ public class DelicateBuff : OrchidMarkerBuff
         return Mathf.Clamp01(chance);
     }
 
+    /// <summary>当前实际生效的<b>滋养浇水</b>掉层概率（已夹到 0~1）</summary>
+    public static float NutrientChanceFor(Plant owner)
+    {
+        var mp = MainPlaying.Instance;
+        float chance = NutrientLoseChance;
+
+        if (mp != null && mp.IsRelicOwned(RelicType.OrchidSoil)) chance = OrchidSoilNutrientLoseChance;
+
+        return Mathf.Clamp01(chance);
+    }
+
     public override void OnOwnerGrew(Plant owner, WaterSource water)
     {
         if (owner == null || owner.UI == null) return;
         if (stack <= 0) return;
 
-        //滋养浇水不掉层
-        if (water.isNutrientWater) return;
+        //滋养浇水也掉层，只是概率低一档（10% / 兰花土 5%）
+        float chance = water.isNutrientWater ? NutrientChanceFor(owner) : ChanceFor(owner);
 
-        if (Random.value >= ChanceFor(owner)) return;
+        if (Random.value >= chance) return;
 
         //按类型减 1 层（本类型通常只有一条来源记录，减的就是自己）
         owner.buffs.Remove(type, 1);
     }
 
     public override string GetPanelText(int totalLayers)
-        => $"娇贵({totalLayers})：非滋养浇水时{Mathf.RoundToInt(ChanceFor(owner) * 100)}%概率减少1层";
+        => $"娇贵({totalLayers})：普通浇水时{Mathf.RoundToInt(ChanceFor(owner) * 100)}%、滋养浇水时{Mathf.RoundToInt(NutrientChanceFor(owner) * 100)}%概率失去1层";
 }

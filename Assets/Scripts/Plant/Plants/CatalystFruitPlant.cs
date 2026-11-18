@@ -19,7 +19,7 @@ public class CatalystFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{coin}金币，场上随机一株其他果类植物生长{MinGrowTimes}~{MaxGrowTimes}次（催枝果除外）。";
+    public override string Description => $"成熟时获得{coin}金币，场上随机1株其他果类植物生长{MinGrowTimes}~{MaxGrowTimes}次（催枝果除外）。";
 
     public override void Maturing()
     {

@@ -12,7 +12,7 @@ public class StinkFlowerPlant : AuraPlant
         SpecialNames.Add(SpecialName.Flower);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。种下后，上下左右4格植物的成长值和金币值各-1（成长值最低为1）。";
+    public override string Description => $"成熟时获得{coin}金币。种下后，四周植物的成长值和金币值各-1（成长值最低为1）。";
 
     protected override BuffType AuraType => BuffType.StinkFlowerEffect;
 }

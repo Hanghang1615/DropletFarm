@@ -9,7 +9,7 @@ public class MagicMushroomPlant: Plant
         SpecialNames.Add(SpecialName.Mushroom);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。自身生长时，场上随机一个非魔力菇植物也生长一次。";
+    public override string Description => $"成熟时获得{coin}金币。自身生长时，场上随机1株非魔力菇植物也生长1次。";
 
     public override bool WaterOnce(WaterSource waterFrom = default, object source = null)
     {

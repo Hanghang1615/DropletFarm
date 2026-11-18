@@ -22,6 +22,7 @@ public static class PlantTribeMap
             case PlantType.Dodder: return Tribe.None;             // 菟丝子（争抢）
             case PlantType.CoinDevourVine: return Tribe.None;     // 吞金蔓（夺舍）
             case PlantType.PlasticPlant: return Tribe.None;       // 塑料植物（塑料化）
+            case PlantType.GhostGrass: return Tribe.Grass;          // 幽灵草（小草回收站，带草标签）
 
             // ================= 无流派 =================
             case PlantType.Onion: return Tribe.None;

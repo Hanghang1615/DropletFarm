@@ -23,7 +23,7 @@ public class GinsengFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。每天第一次成熟时，周围8格所有果类植物获取金币数永久+{CoinBonus}。";
+    public override string Description => $"成熟时获得{coin}金币。每天第一次成熟时，周围8格所有果类植物金币值永久+{CoinBonus}。";
 
     public override void Summon()
     {

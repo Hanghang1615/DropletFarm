@@ -11,7 +11,7 @@ public class SpaceUtilizationRelic : Relic
 
     }
 
-    public override string Description => "每天开始时，场上每有一个空地就获得1金币。";
+    public override string Description => "每天开始时，场上每有1个空地就获得2金币。";
 
     public override void Activate()
     {
@@ -29,8 +29,8 @@ public class SpaceUtilizationRelic : Relic
         int emptyCount = mp.GetEmptyCellCount();
         if (emptyCount <= 0) return;
 
-        mp.coin += emptyCount;
-        SummonCoinNumber(emptyCount);   //格子左侧飘金币
+        mp.coin += emptyCount * 2;
+        SummonCoinNumber(emptyCount * 2);   //格子左侧飘金币
         mp.UpdateUIs();
     }
 }

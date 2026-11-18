@@ -17,7 +17,7 @@ public class Plasticize_Disaster : DisasterBase
     public override DisasterType type => DisasterType.Plasticize;
 
     public override string DisasterName => "塑料化";
-    public override string Description => "立即将一株非白色植物变为塑料植物";
+    public override string Description => "立即将1株非白色植物变为塑料植物";
     public override bool IsInstant => true;
 
     public override int RemainDays { get; set; } = 0;

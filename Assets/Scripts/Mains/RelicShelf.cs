@@ -76,7 +76,7 @@ public class RelicShelf
         mp.RelicUIs.Clear();
 
         relics = new Relic[MainPlaying.MaxRelicSlotCount];
-        mp.relicSlotCapacity = MainPlaying.DifficultyBaseRelicSlotCount;
+        mp.relicSlotCapacity = ComputeSlotCapacity();
 
         for (int i = 0; i < MainPlaying.MaxRelicSlotCount; i++)
         {
@@ -131,7 +131,30 @@ public class RelicShelf
     }
 
     /// <summary>
-    /// 设置遗物栏位数量（背包遗物用）<br/>
+    /// 当前应有的栏位数 = 难度基础（4 + 难度额外）+ 背包加成 + 「额外遗物栏位」升级加成<br/>
+    /// ⚠ 所有重算栏位的地方都必须走这里，否则背包 / 升级会互相覆盖。
+    /// </summary>
+    public int ComputeSlotCapacity()
+    {
+        int capacity = MainPlaying.DifficultyBaseRelicSlotCount;
+
+        if (IsRelicOwned(RelicType.Backpack)) capacity += BackpackRelic.ExtraSlots;
+        if (mp.Upgrades != null && mp.Upgrades.HasExtraRelicSlot) capacity += ShopUpgrades.ExtraSlotCount;
+
+        return Mathf.Min(capacity, MainPlaying.MaxRelicSlotCount);
+    }
+
+    /// <summary>
+    /// 按 <see cref="ComputeSlotCapacity"/> 重算栏位数（背包生效/失效、「额外遗物栏位」购买后调）<br/>
+    /// 缩容时如果多出来的格子里还有遗物，会被 <see cref="SetRelicSlotCapacity"/> 拒绝
+    /// </summary>
+    public void RecomputeSlotCapacity()
+    {
+        SetRelicSlotCapacity(ComputeSlotCapacity());
+    }
+
+    /// <summary>
+    /// 设置遗物栏位数量（背包遗物 / 商店升级用）<br/>
     /// 缩容时如果多出来的格子里还有遗物，拒绝缩容并返回 false
     /// </summary>
     public bool SetRelicSlotCapacity(int capacity)
@@ -198,6 +221,105 @@ public class RelicShelf
         return false;
     }
 
+    /// <summary>
+    /// 拖拽换位：把 <paramref name="from"/> 格子的遗物挪到 <paramref name="to"/> 格子<br/>
+    /// · 目标格空着 → 直接挪过去；<br/>
+    /// · 目标格有遗物 → 那一件（以及它后面的全部遗物）整体往后顺延一格，被拖的遗物占据它的位置。<br/>
+    /// <br/>
+    /// <b>实现方式</b>：把「有效格子里已有的遗物」看成一个<b>有序列表</b>，
+    /// 先从列表里摘掉要拖的那件，再插到「目标格子原来那件遗物在列表里的位置」，
+    /// 最后从 0 号格子开始紧凑写回。<br/>
+    /// 紧凑写回会把空格子全部压到末尾 —— 这正是背包玩法想要的「把好遗物都挤到前面的格子」，
+    /// 让玩家卖掉烂遗物之后能把背包也卖掉。
+    /// </summary>
+    /// <returns>真的挪动了返回 true</returns>
+    public bool MoveRelic(int from, int to)
+    {
+        if (relics == null) return false;
+
+        int capacity = Mathf.Clamp(mp.relicSlotCapacity, 0, relics.Length);
+
+        if (from < 0 || from >= capacity) return false;
+        if (to < 0 || to >= capacity) return false;
+        if (from == to) return false;
+
+        Relic moving = relics[from];
+        if (moving == null) return false;
+
+        //1) 目标位置 = to 之前有几件遗物（含 from 自己那份，因为它在「放之前」还占着位）
+        int insertAt = 0;
+        for (int i = 0; i < to; i++)
+        {
+            if (relics[i] != null) insertAt++;
+        }
+
+        //2) 收集当前顺序（跳过空格），把要拖的那件摘出来
+        //⚠ 遍历整个数组而不是 capacity：极端情况下（容量收缩被拒绝的中间态）
+        //   容量外面的格子里也可能有遗物，直接跳过会让它们被写回时丢掉
+        List<Relic> order = new(relics.Length);
+        for (int i = 0; i < relics.Length; i++)
+        {
+            if (i == from) continue;
+            if (relics[i] == null) continue;
+
+            order.Add(relics[i]);
+        }
+
+        order.Insert(Mathf.Clamp(insertAt, 0, order.Count), moving);
+
+        //3) 紧凑写回（顺带把空格子压到末尾）
+        for (int i = 0; i < relics.Length; i++) relics[i] = null;
+        for (int i = 0; i < order.Count; i++) relics[i] = order[i];
+
+        RefreshAllSlots();
+        return true;
+    }
+
+    /// <summary>
+    /// 把已有的遗物紧凑排到前面的格子，空格子全部压到末尾<br/>
+    /// · 卖掉遗物后自动调用；<br/>
+    /// · 拖拽换位（<see cref="MoveRelic"/>）也走同一套写回逻辑。<br/>
+    /// 已经紧凑时直接返回，不做无谓的 UI 刷新。
+    /// </summary>
+    public void CompactRelics()
+    {
+        if (relics == null) return;
+
+        List<Relic> order = new(relics.Length);
+
+        for (int i = 0; i < relics.Length; i++)
+        {
+            if (relics[i] != null) order.Add(relics[i]);
+        }
+
+        //已经紧凑（前面没有空洞）就不用动
+        bool changed = false;
+        for (int i = 0; i < order.Count; i++)
+        {
+            if (relics[i] != order[i]) { changed = true; break; }
+        }
+
+        if (!changed) return;
+
+        for (int i = 0; i < relics.Length; i++) relics[i] = null;
+        for (int i = 0; i < order.Count; i++) relics[i] = order[i];
+
+        RefreshAllSlots();
+    }
+
+    /// <summary>按 <see cref="relics"/> 重新刷一遍所有格子的显示（拖拽换位 / 紧凑后用）</summary>
+    private void RefreshAllSlots()
+    {
+        for (int i = 0; i < mp.RelicUIs.Count && i < relics.Length; i++)
+        {
+            RelicUIControl ui = mp.RelicUIs[i];
+            if (ui == null) continue;
+
+            //SetRelic 内部会把 relic.index 同步成当前格子下标
+            ui.SetRelic(relics[i]);
+        }
+    }
+
     /// <summary>是否已经拥有某类型的遗物</summary>
     public bool IsRelicOwned(RelicType type)
     {
@@ -210,7 +332,6 @@ public class RelicShelf
 
         return false;
     }
-
     /// <summary>当前已拥有的唯一遗物类型（商店不再刷出这些）</summary>
     public HashSet<RelicType> GetOwnedUniqueRelicTypes()
     {
@@ -245,14 +366,23 @@ public class RelicShelf
         mp.RelicSellConfirm?.Show(relic);
     }
 
-    /// <summary>能否回收该遗物：目前只有「背包」有约束——额外栏位里还有遗物时不能回收</summary>
+    /// <summary>
+    /// 能否回收该遗物：目前只有「背包」有约束——<br/>
+    /// 回收后栏位会缩回 <c>ComputeSlotCapacity() - ExtraSlots</c>，
+    /// 只要那个数量以外的格子里还塞着遗物就不能回收（否则遗物会连同格子一起消失）。
+    /// </summary>
     public bool CanSellRelic(Relic relic)
     {
         if (relic == null) return false;
 
         if (relic.type != RelicType.Backpack) return true;
 
-        for (int i = MainPlaying.BaseRelicSlotCount; i < relics.Length; i++)
+        //回收背包后还能容下几格（注意背包自己仍占着一格，所以用当前容量减背包加成）
+        int capacityAfterSell = Mathf.Max(
+            MainPlaying.BaseRelicSlotCount,
+            ComputeSlotCapacity() - BackpackRelic.ExtraSlots);
+
+        for (int i = capacityAfterSell; i < relics.Length; i++)
         {
             if (relics[i] != null) return false;
         }
@@ -299,6 +429,10 @@ public class RelicShelf
         target.UI?.SetRelic(null);
         target.UI = null;
         target.index = -1;
+
+        //卖掉后自动紧凑：把后面的遗物往前顶，空格子压到末尾
+        //（否则卖完第 2 格，第 5 格的遗物仍卡在「背包额外栏位」里，背包永远卖不掉）
+        CompactRelics();
 
         //⚠ 不再在屏幕左侧提示「卖掉XX，返还Y¥」：
         //那条文字在左中位置，一旦出现就会一直卡在那里没人清，玩家反馈很丑很没用。
@@ -369,24 +503,68 @@ public class RelicShelf
         //这一批已经用掉的类型：保证同屏不重复
         HashSet<RelicType> usedThisBatch = new();
 
-        for (int i = 0; i < MainPlaying.RelicProductSlotCount; i++)
+        for (int i = 0; i < RelicProductCount; i++)
         {
-            GameObject productObj = Object.Instantiate(mp.RelicProductPrefab, mp.RelicProductParents);
-            RectTransform rt = productObj.GetComponent<RectTransform>();
-            //和植物商品一样横排，间距 200
-            rt.anchoredPosition = new Vector2(
-                RelicProductFirstPos.x + RelicProductGapX * i,
-                RelicProductFirstPos.y);
-
-            RelicProductUIControl uiCtrl = productObj.GetComponent<RelicProductUIControl>();
-
-            //唯一遗物已拥有则不再刷出；同屏也不能重复
-            Relic relic = RollRelicAvoidingDuplicates(usedThisBatch);
-            usedThisBatch.Add(relic.type);
-
-            uiCtrl.SetRelic(relic);
+            RelicProductUIControl uiCtrl = SpawnRelicProduct(i, usedThisBatch);
             mp.RelicProductUIs.Add(uiCtrl);
+
+            //⚠ 必须把刚抽到的类型记进「本批已用」，否则每个槽位都是独立摇的，
+            //同屏可能出现两个完全一样的遗物（玩家反馈 2026-11-17：同时刷出两个背包）
+            if (uiCtrl != null && uiCtrl.relic != null)
+            {
+                usedThisBatch.Add(uiCtrl.relic.type);
+            }
         }
+    }
+
+    /// <summary>
+    /// 当前应该上架几个遗物商品 = 基础 <see cref="MainPlaying.RelicProductSlotCount"/> 格
+    /// + 「额外遗物商品」升级的加成
+    /// </summary>
+    public int RelicProductCount =>
+        MainPlaying.RelicProductSlotCount
+        + (mp.Upgrades != null && mp.Upgrades.HasExtraRelicProduct ? ShopUpgrades.ExtraProductCount : 0);
+
+    /// <summary>
+    /// 买了「额外遗物商品」升级后立刻补摆一个（不等补货日）<br/>
+    /// 抽遗物时避开：已拥有的唯一遗物 + 当前屏上全部商品
+    /// </summary>
+    public void AddOneRelicProduct()
+    {
+        var products = mp.RelicProductUIs;
+        if (products == null) return;
+
+        //把现有商品（含已售出的）的类型全部避开
+        HashSet<RelicType> occupied = new();
+        for (int i = 0; i < products.Count; i++)
+        {
+            RelicProductUIControl ui = products[i];
+            if (ui == null || ui.relic == null) continue;
+
+            occupied.Add(ui.relic.type);
+        }
+
+        RelicProductUIControl added = SpawnRelicProduct(products.Count, occupied);
+        products.Add(added);
+    }
+
+    /// <summary>在第 <paramref name="index"/> 个商品位实例化一个遗物商品（避开 <paramref name="occupied"/> 里的类型）</summary>
+    private RelicProductUIControl SpawnRelicProduct(int index, HashSet<RelicType> occupied)
+    {
+        GameObject productObj = Object.Instantiate(mp.RelicProductPrefab, mp.RelicProductParents);
+        RectTransform rt = productObj.GetComponent<RectTransform>();
+        //和植物商品一样横排，间距 200
+        rt.anchoredPosition = new Vector2(
+            RelicProductFirstPos.x + RelicProductGapX * index,
+            RelicProductFirstPos.y);
+
+        RelicProductUIControl uiCtrl = productObj.GetComponent<RelicProductUIControl>();
+
+        //唯一遗物已拥有则不再刷出；同屏也不能重复
+        Relic relic = RollRelicAvoidingDuplicates(occupied);
+        uiCtrl.SetRelic(relic);
+
+        return uiCtrl;
     }
 
     /// <summary>

@@ -12,7 +12,7 @@ using UnityEngine;
 public class MixedFertilizerGainBuff : Buff
 {
     /// <summary>每层给多少金币</summary>
-    public const int CoinPerLayer = 2;
+    public const int CoinPerLayer = 4;
 
     /// <summary>当前实际生效的层数（条件不满足时为 0）</summary>
     private int applied;
@@ -51,7 +51,7 @@ public class MixedFertilizerGainBuff : Buff
     }
 
     public override string GetPanelText(int totalLayers)
-        => $"混合养料({totalLayers})：同时拥有滋养和娇贵时获取金币数+{CoinPerLayer * totalLayers}";
+        => $"混合养料({totalLayers})：同时拥有滋养和娇贵时金币值+{CoinPerLayer * totalLayers}";
 }
 
 /// <summary>
@@ -105,5 +105,5 @@ public class PreciousSpecimenGainBuff : Buff
     }
 
     public override string GetPanelText(int totalLayers)
-        => $"珍贵标本({totalLayers})：每{DelicatePerCoin}层娇贵获取金币数+1（当前+{applied}）";
+        => $"珍贵标本({totalLayers})：每{DelicatePerCoin}层娇贵金币值+1（当前+{applied}）";
 }

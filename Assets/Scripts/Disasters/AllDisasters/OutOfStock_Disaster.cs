@@ -14,7 +14,7 @@ public class OutOfStock_Disaster : DisasterBase
     public override DisasterType type => DisasterType.OutOfStock;
 
     public override string DisasterName => "缺货";
-    public override string Description => $"灾难剩余{DisplayRemainDays}天：商店最后一个植物格子一直处于已售出状态。";
+    public override string Description => $"灾难剩余{DisplayRemainDays}天：商店最后1个植物格子一直处于已售出状态。";
     public override bool IsInstant => false;
 
     public override int RemainDays { get; set; } = 3;

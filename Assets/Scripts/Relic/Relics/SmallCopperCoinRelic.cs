@@ -12,7 +12,7 @@ using UnityEngine;
 public class SmallCopperCoinRelic : Relic
 {
     /// <summary>触发概率（0~1）</summary>
-    private const float TriggerChance = 0.1f;
+    private const float TriggerChance = 0.25f;
 
     /// <summary>每次触发的金币</summary>
     private const int CoinPerTrigger = 1;

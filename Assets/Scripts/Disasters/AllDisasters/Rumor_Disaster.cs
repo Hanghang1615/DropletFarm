@@ -11,8 +11,10 @@ using UnityEngine;
 /// - **不排除白色**：白色植物也可以是成熟最多的一株（用户确认）。<br/>
 /// - 并列最多时**随机选一株**。<br/>
 /// - 灾难期间场上植物全是新种的、一次都没成熟过时，退回「从全场存活植物里随机挑一株」。<br/>
-/// - 改的是**基础 coin**（遗物/光环加成照旧叠在上面），改完会调
+/// - 改的是**基础 coin**，且动手前会清空该植物全部增益（见下条），改完会调
 ///   <see cref="Plant.CheckMatureAfterGrowthTimeReduced"/>，避免成长值变小后水早就够了却不成熟。<br/>
+/// - **清空该植物身上的全部增益效果**（<see cref="BuffManager.Clear"/>，含永久加成），
+///   先清 Buff 再改基础值，防止旧加成层残留在新数值上。<br/>
 /// - 天数在 <see cref="OnBeforeDayEnd"/> 递减：灾难期间完整跨过 3 天的成熟结算，第 3 天结束时才动手。
 /// </summary>
 public class Rumor_Disaster : DisasterBase
@@ -20,7 +22,7 @@ public class Rumor_Disaster : DisasterBase
     public override DisasterType type => DisasterType.Rumor;
 
     public override string DisasterName => "谣言";
-    public override string Description => $"灾难剩余{DisplayRemainDays}天，结束时：成熟次数最多的植物成长值改为5、金币改为2。";
+    public override string Description => $"灾难剩余{DisplayRemainDays}天，结束时：成熟次数最多的植物成长值改为5、金币值改为2，并清空其全部增益。";
     public override bool IsInstant => false;
 
     public override int RemainDays { get; set; } = 3;
@@ -113,6 +115,10 @@ public class Rumor_Disaster : DisasterBase
         if (top.Count == 0) return;
 
         Plant chosen = top[Random.Range(0, top.Count)];
+
+        //先清空全部增益（含永久加成），再改基础值——
+        //顺序反了的话 PostMulAdd 层的旧贡献会叠在新基础值上
+        chosen.buffs?.Clear();
 
         chosen.growthTime.baseValue = 5;
         chosen.coin.baseValue = 2;

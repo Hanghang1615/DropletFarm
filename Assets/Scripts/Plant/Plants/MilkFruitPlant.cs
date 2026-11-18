@@ -13,7 +13,7 @@ public class MilkFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。每天开始时，场上每有一种不同的果类植物（含自己），自己就成熟一次。";
+    public override string Description => $"成熟时获得{coin}金币。每天开始时，场上每有一种不同的果类植物（含自己），自己就成熟1次。";
 
     public override void Summon()
     {

@@ -13,7 +13,7 @@ public class TumbleweedPlant : Plant
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。每天开始时，若周围四格有空地则移动到随机空地，并永久增加1金币值。";
+    public override string Description => $"成熟时获得{coin}金币。每天开始时，若四周有空地则移动到随机空地，并永久+2金币值。";
 
     public override void Summon()
     {

@@ -13,7 +13,7 @@ public class GoldenFruitPlant : AuraPlant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。种下后，上下左右4格的果类植物获取金币值+3。";
+    public override string Description => $"成熟时获得{coin}金币。种下后，四周的果类植物金币值+3。";
 
     protected override BuffType AuraType => BuffType.GoldenFruitGain;
 

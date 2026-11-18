@@ -26,7 +26,7 @@ public class RelicFactory
         return type switch
         {
             // ================= 绿色品质 =================
-            RelicType.SmallDroplet => new SmallDropletRelic(),                // 小水滴     绿 15
+            RelicType.SmallDroplet => new SmallDropletRelic(),                // 小水滴     绿 20
             RelicType.BotanicalGarden => new BotanicalGardenRelic(),          // 植物园     绿 15
             RelicType.SpaceUtilization => new SpaceUtilizationRelic(),        // 空间利用   绿 10
             RelicType.GrassRecycling => new GrassRecyclingRelic(),            // 小草回收站 绿 15 唯一
@@ -36,14 +36,14 @@ public class RelicFactory
             RelicType.CoinMagnet => new CoinMagnetRelic(),                    // 吸金磁     绿 15
             RelicType.LittleBee => new LittleBeeRelic(),                      // 小蜜蜂     绿 15 唯一
             RelicType.ThrivingGrowth => new ThrivingGrowthRelic(),            // 茁壮成长   绿 15 唯一
-            RelicType.GiantFruit => new GiantFruitRelic(),                    // 巨大果实   绿 15 唯一
+            RelicType.GiantFruit => new GiantFruitRelic(),                    // 巨大果实   绿 15
             RelicType.SmallCopperCoin => new SmallCopperCoinRelic(),          // 小铜币     绿 15 唯一
             RelicType.IceCream => new IceCreamRelic(),                        // 冰淇淋     绿 15 唯一
             RelicType.WateringCan => new WateringCanRelic(),                  // 洒水壶     绿 15（回收只给6水）
             RelicType.CrossPollination => new CrossPollinationRelic(),        // 异果授粉   绿 15 唯一
             RelicType.DampMushroom => new DampMushroomRelic(),                // 潮湿蘑菇   绿 20 唯一
             RelicType.MyceliumMat => new MyceliumMatRelic(),                  // 菌毯       绿 15 唯一
-            RelicType.NectarJar => new NectarJarRelic(),                      // 花蜜罐     绿 15 唯一
+            RelicType.NectarJar => new NectarJarRelic(),                      // 花蜜罐     绿 20 唯一
             RelicType.OrchidSoil => new OrchidSoilRelic(),                    // 兰花土     绿 15 唯一
             RelicType.DelicateRebate => new DelicateRebateRelic(),            // 娇贵返利   绿 15 唯一
             RelicType.SmallGreenhouse => new SmallGreenhouseRelic(),          // 小型温室   绿 15 唯一
@@ -52,34 +52,40 @@ public class RelicFactory
             RelicType.GoldenGrass => new GoldenGrassRelic(),                  // 黄金草     蓝 30
             RelicType.GrowthFund => new GrowthFundRelic(),                    // 成长基金   蓝 35
             RelicType.FlowerObsession => new FlowerObsessionRelic(),          // 花之痴迷   蓝 40 唯一
-            RelicType.InfiniteWater => new InfiniteWaterRelic(),              // 无限水     蓝 30 唯一
             RelicType.FreeRefresh => new FreeRefreshRelic(),                  // 免费刷新   蓝 30 唯一
             RelicType.MushroomPotential => new MushroomPotentialRelic(),      // 蘑菇潜力   蓝 30 唯一
             RelicType.ArtificialRain => new ArtificialRainRelic(),            // 人工降雨   蓝 35
             RelicType.FlowerSea => new FlowerSeaRelic(),                      // 花海       蓝 35 唯一
-            RelicType.BirthCertificate => new BirthCertificateRelic(),        // 出生证明   蓝 30 唯一
             RelicType.SuperiorFruit => new SuperiorFruitRelic(),              // 优良果实   蓝 30 唯一
             RelicType.Pheromone => new PheromoneRelic(),                      // 信息素     蓝 30 唯一
             RelicType.HarvestHourglass => new HarvestHourglassRelic(),        // 丰收沙漏   蓝 35 唯一
             RelicType.OldLedger => new OldLedgerRelic(),                      // 旧账本     蓝 35 唯一
             RelicType.Radiation => new RadiationRelic(),                      // 辐射       蓝 30 唯一
             RelicType.MixedFertilizer => new MixedFertilizerRelic(),          // 混合养料   蓝 30 唯一
+            RelicType.WaterAbsorbingRoot => new WaterAbsorbingRootRelic(),    // 吸水草根   蓝 30 唯一
+            RelicType.WetClock => new WetClockRelic(),                        // 湿润时钟   蓝 30 唯一
+            RelicType.ExplosiveSeed => new ExplosiveSeedRelic(),              // 爆炸种子   蓝 35 唯一（草）
+            RelicType.PollenSpread => new PollenSpreadRelic(),                // 花粉传播   蓝 30 唯一（花）
+            RelicType.MushroomRing => new MushroomRingRelic(),                // 蘑菇年轮   蓝 35 唯一（菇）
+            RelicType.StrangeFruit => new StrangeFruitRelic(),                // 奇异果     蓝 35 唯一（果）
+            RelicType.NutrientJar => new NutrientJarRelic(),                  // 养料罐     蓝 30（兰）
 
             // ================= 金色品质 =================
             RelicType.GlowingFruit => new GlowingFruitRelic(),                // 发光果     金 50
-            RelicType.WaterAbsorbingRoot => new WaterAbsorbingRootRelic(),    // 吸水草根   金 50 唯一
+            RelicType.InfiniteWater => new InfiniteWaterRelic(),              // 无限水     金 50 唯一
             RelicType.HappyFlower => new HappyFlowerRelic(),                  // 开心小花   金 50 唯一
             RelicType.Confluence => new ConfluenceRelic(),                    // 汇流       金 50 唯一
             RelicType.Backpack => new BackpackRelic(),                        // 背包       金 50 唯一
             RelicType.FruitBasket => new FruitBasketRelic(),                  // 果篮       金 50 唯一
             RelicType.EnokiMushroom => new EnokiMushroomRelic(),              // 金针菇     金 50 唯一
-            RelicType.WantItAll => new WantItAllRelic(),                      // 我全都要   金 75 唯一
+            RelicType.WantItAll => new WantItAllRelic(),                      // 我全都要   金 50 唯一
             RelicType.SuperFlowerFertilizer => new SuperFlowerFertilizerRelic(), // 超级花肥 金 50 唯一
-            RelicType.DeathCertificate => new DeathCertificateRelic(),        // 死亡证明   金 60 唯一
+            RelicType.DeathCertificate => new DeathCertificateRelic(),        // 死亡证明   金 50 唯一
             RelicType.Shower => new ShowerRelic(),                            // 阵雨       金 50
-            RelicType.MysteryGold => new MysteryGoldRelic(),                  // 神秘金     金 60（回收变金色植物）
+            RelicType.MysteryGold => new MysteryGoldRelic(),                  // 神秘金     金 50（回收变金色植物）
             RelicType.GardenShears => new GardenShearsRelic(),                // 园艺剪     金 50 唯一
             RelicType.PreciousSpecimen => new PreciousSpecimenRelic(),        // 珍贵标本   金 50 唯一
+            RelicType.BirthCertificate => new BirthCertificateRelic(),        // 出生证明   金 50 唯一
 
             _ => new SmallDropletRelic(),
         };

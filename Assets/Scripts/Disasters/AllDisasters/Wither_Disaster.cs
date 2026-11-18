@@ -12,7 +12,7 @@ public class Wither_Disaster : DisasterBase
     public override DisasterType type => DisasterType.Wither;
 
     public override string DisasterName => "萎靡";
-    public override string Description => $"灾难剩余{DisplayRemainDays}天：每天两个非白色植物金币产出归0，第二天重置。";
+    public override string Description => $"灾难剩余{DisplayRemainDays}天：每天两个非白色植物金币值归0，第二天重置。";
     public override bool IsInstant => false;
 
     public override int RemainDays { get; set; } = 3;

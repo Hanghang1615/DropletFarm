@@ -9,7 +9,7 @@ public class DampMushroomRelic : Relic
     /// <summary>
     /// 额外生长一次的概率
     /// </summary>
-    private const float ExtraGrowChance = 0.8f;
+    private const float ExtraGrowChance = 0.75f;
 
     public DampMushroomRelic() : base(RelicType.DampMushroom, "潮湿蘑菇", 20, Rarity.Green, isUnique: true)
     {

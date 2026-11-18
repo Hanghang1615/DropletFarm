@@ -14,5 +14,5 @@ public class GoldenFruitGainBuff : AuraBuff
     protected override int coinDeltaPerLayer => CoinBonusPerLayer;
 
     public override string GetPanelText(int totalLayers)
-        => $"黄金果增益({totalLayers})：获取金币数增加{totalLayers * CoinBonusPerLayer}";
+        => $"黄金果增益({totalLayers})：金币值+{totalLayers * CoinBonusPerLayer}";
 }

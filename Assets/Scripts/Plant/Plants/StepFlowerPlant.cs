@@ -9,7 +9,7 @@ public class StepFlowerPlant : Plant
         SpecialNames.Add(SpecialName.Flower);
     }
 
-    public override string Description => $"成熟时获得{coin}金币，并增加1成长值和2获取金币数。";
+    public override string Description => $"成熟时获得{coin}金币，并永久+1成长值、+3金币值。";
 
     public override void Maturing()
     {

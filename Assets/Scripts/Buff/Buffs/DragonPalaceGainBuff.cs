@@ -11,5 +11,5 @@ public class DragonPalaceGainBuff : AuraBuff
     protected override int coinDeltaPerLayer => 0;
 
     public override string GetPanelText(int totalLayers)
-        => $"龙宫果增益({totalLayers})：生长值减少{totalLayers}";
+        => $"龙宫果增益({totalLayers})：成长值-{totalLayers}";
 }

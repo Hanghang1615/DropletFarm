@@ -29,7 +29,7 @@ public class RipeFruitAromaRelic : Relic
 
     }
 
-    public override string Description => $"果类植物成熟时，{TriggerChance * 100f:F0}%概率让另外一个随机果类植物生长1次。";
+    public override string Description => $"果类植物成熟时，{TriggerChance * 100f:F0}%概率让另外随机1株果类植物生长1次。";
 
     public override void Activate()
     {

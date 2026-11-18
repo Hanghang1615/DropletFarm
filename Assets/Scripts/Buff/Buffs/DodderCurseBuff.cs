@@ -11,5 +11,5 @@ public class DodderCurseBuff : AuraBuff
     protected override int coinDeltaPerLayer => 0;
 
     public override string GetPanelText(int totalLayers)
-        => $"菟丝子诅咒({totalLayers})：生长值增加{totalLayers}";
+        => $"菟丝子诅咒({totalLayers})：成长值+{totalLayers}";
 }

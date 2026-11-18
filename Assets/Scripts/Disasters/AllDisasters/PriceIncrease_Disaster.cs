@@ -13,7 +13,7 @@ public class PriceIncrease_Disaster : DisasterBase
     public override DisasterType type => DisasterType.PriceIncrease;
 
     public override string DisasterName => "涨价";
-    public override string Description => $"灾难剩余{DisplayRemainDays}天：商店所有价格增加{PriceUpPercent:F0}%。";
+    public override string Description => $"灾难剩余{DisplayRemainDays}天：商店所有价格+{PriceUpPercent:F0}%。";
     public override bool IsInstant => false;
 
     public override int RemainDays { get; set; } = 3;

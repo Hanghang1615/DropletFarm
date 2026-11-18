@@ -8,7 +8,7 @@ public class FumeShroomPlant : Plant
     {
         SpecialNames.Add(SpecialName.Mushroom);
     }
-    public override string Description => $"成熟时获得{coin}金币，上下左右4格植物生长1次。";
+    public override string Description => $"成熟时获得{coin}金币，四周植物生长1次。";
 
     public override void Maturing()
     {

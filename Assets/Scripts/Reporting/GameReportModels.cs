@@ -154,11 +154,16 @@ public class SpendSummary
     /// <summary>回收遗物一共返还了多少（<b>不计入遗物收益</b>）</summary>
     public int relicRefundCoin;
 
+    /// <summary>买了几次商店一次性升级</summary>
+    public int upgradeCount;
+    /// <summary>一次性升级花了多少</summary>
+    public int upgradeCoin;
+
     /// <summary>一共交了多少租</summary>
     public int rentCoin;
 
-    /// <summary>总支出 = 植物 + 刷新 + 除草剂 + 遗物 + 租金</summary>
-    public int TotalSpent => plantCoin + refreshCoin + herbicideCoin + relicCoin + rentCoin;
+    /// <summary>总支出 = 植物 + 刷新 + 除草剂 + 遗物 + 升级 + 租金</summary>
+    public int TotalSpent => plantCoin + refreshCoin + herbicideCoin + relicCoin + upgradeCoin + rentCoin;
 }
 
 /// <summary>

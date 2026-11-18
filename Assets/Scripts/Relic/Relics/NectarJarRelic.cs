@@ -1,22 +1,22 @@
 using UnityEngine;
 
 /// <summary>
-/// 花蜜罐：绿色品质，价格15，唯一<br/>
-/// 花类植物成熟时，10% 概率获得 1 滴水
+/// 花蜜罐：绿色品质，价格20，唯一<br/>
+/// 花类植物成熟时，25% 概率获得 1 滴水
 /// </summary>
 public class NectarJarRelic : Relic
 {
     /// <summary>
     /// 触发概率
     /// </summary>
-    private const float TriggerChance = 0.2f;
+    private const float TriggerChance = 0.25f;
 
     /// <summary>
     /// 触发一次获得的水量
     /// </summary>
     private const int WaterGain = 1;
 
-    public NectarJarRelic() : base(RelicType.NectarJar, "花蜜罐", 15, Rarity.Green, isUnique: true)
+    public NectarJarRelic() : base(RelicType.NectarJar, "花蜜罐", 20, Rarity.Green, isUnique: true)
     {
 
     }

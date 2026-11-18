@@ -12,7 +12,7 @@ public class DodderPlant : AuraPlant
         //无流派：不加任何 SpecialName
     }
 
-    public override string Description => $"成熟时获得{coin}金币。种下后，上下左右4格植物的成长值+1。";
+    public override string Description => $"成熟时获得{coin}金币。种下后，四周植物的成长值+1。";
 
     protected override BuffType AuraType => BuffType.DodderCurse;
 }

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 熟过头：灾难期间每天第一株成熟的非白色植物死亡<br/>
+/// 熟过头：灾难期间每天第一株成熟的植物死亡（含白色）<br/>
 /// <br/>
 /// 细节：<br/>
 /// - **先发钱再死亡**：植物在 <see cref="Plant.Maturing"/> 里已经把金币加进钱包、并发出
@@ -17,7 +17,7 @@ public class Overripe_Disaster : DisasterBase
     public override DisasterType type => DisasterType.Overripe;
 
     public override string DisasterName => "熟过头";
-    public override string Description => $"灾难剩余{DisplayRemainDays}天：每天第一株成熟的非白色植物死亡。";
+    public override string Description => $"灾难剩余{DisplayRemainDays}天：每天第一株成熟的植物死亡。";
     public override bool IsInstant => false;
 
     public override int RemainDays { get; set; } = 3;
@@ -73,13 +73,12 @@ public class Overripe_Disaster : DisasterBase
         Plant target = args.plant;
         if (target == null || target.UI == null) return;
 
-        //只对非白色植物生效（白色：玉米/杂草/孢子/菟丝子/吞金蔓/塑料植物）
-        if (target.rarity == Rarity.White) return;
+        //白色植物（玉米/杂草/孢子/菟丝子/吞金蔓/塑料植物）也可以被选中（用户指定）
 
         //先占位再动手：RemovePlant 会触发连锁成熟，防止同一批里再杀第二株
         _killedToday = true;
 
-        //真死（走 RemovePlant：免死会在这里生效，塑料植物是白色所以本来也不会进来）
+        //真死（走 RemovePlant：免死会在这里生效，塑料植物被免死挡下时今天就不再杀第二株）
         mp.RemovePlant(target);
     }
 }

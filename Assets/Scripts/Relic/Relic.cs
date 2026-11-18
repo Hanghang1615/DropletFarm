@@ -107,10 +107,10 @@ public abstract class Relic
         if (totalCoinGained <= 0 && totalWaterGained <= 0) return "";
 
         if (totalCoinGained > 0 && totalWaterGained > 0)
-            return $"+{totalCoinGained}¥ / +{totalWaterGained}水";
+            return $"+{totalCoinGained}金币 / +{totalWaterGained}水";
 
         if (totalCoinGained > 0)
-            return $"+{totalCoinGained}¥";
+            return $"+{totalCoinGained}金币";
 
         return $"+{totalWaterGained}水";
     }

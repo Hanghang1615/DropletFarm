@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 巨大果实：绿色品质，价格15，唯一<br/>
+/// 巨大果实：绿色品质，价格15，<b>非唯一</b>（可多张，加成逐张叠加）<br/>
 /// <b>果类植物生长值 +1、获取金币数 +2</b><br/>
 /// <br/>
 /// 光环式，**持续跟随**（与龙宫果一致）：<br/>
@@ -11,9 +11,11 @@ using UnityEngine;
 /// - 季风/风滚草换位不影响（果类判定不看位置，所以不订阅 PlantMoved）。<br/>
 /// <br/>
 /// 实现要点：<br/>
-/// - 加成全走 <see cref="BuffType.GiantFruitGain"/>（来源 = 本遗物，<b>每株果类固定 1 层</b>），
+/// - 加成全走 <see cref="BuffType.GiantFruitGain"/>（来源 = <b>本遗物实例</b>，每张遗物给每株果类固定 1 层），
 ///   每层修正值（成长值 +1、金币 +2）写在 <see cref="GiantFruitGainBuff"/> 里；<br/>
-/// - 重算时按 <c>want - have</c> 调整层数，和同样走 Buff 的其它遗物完全隔离；<br/>
+/// - <b>多张叠加天然正确</b>：BuffManager 按「类型+来源」分条记账，买两张就是两条 1 层记录，
+///   面板按类型合并显示 2 层（成长 +2、金币 +4）；卖一张只 <c>RemoveAllFrom</c> 那一张自己的份额；<br/>
+/// - 重算时按 <c>want - have</c> 调整层数（want 恒为 1，因为每张只管自己那一层）；<br/>
 /// - `refreshing`/`dirty` 重入保护（加金币可能连锁弄死狗尾草 → 又触发重算）。
 /// </summary>
 public class GiantFruitRelic : Relic
@@ -30,13 +32,13 @@ public class GiantFruitRelic : Relic
     /// <summary>重算期间场地又变了：本轮结束后再算一次</summary>
     private bool dirty;
 
-    public GiantFruitRelic() : base(RelicType.GiantFruit, "巨大果实", 15, Rarity.Green, isUnique: true)
+    public GiantFruitRelic() : base(RelicType.GiantFruit, "巨大果实", 15, Rarity.Green)
     {
 
     }
 
     public override string Description =>
-        $"果类植物生长值+{GrowthBonus}、获取金币数+{CoinBonus}。";
+        $"果类植物成长值+{GrowthBonus}、金币值+{CoinBonus}。";
 
     public override void Activate()
     {

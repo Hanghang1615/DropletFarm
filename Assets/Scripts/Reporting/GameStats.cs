@@ -305,6 +305,15 @@ public static class GameStats
         spend.relicRefundCoin += amount;
     }
 
+    /// <summary>买了一个商店一次性升级（额外遗物商品 / 额外遗物栏位）</summary>
+    public static void AddUpgradeSpend(int amount)
+    {
+        if (amount < 0) return;
+
+        spend.upgradeCount++;
+        spend.upgradeCoin += amount;
+    }
+
     // ==================================================================
     // 事件流水埋点
     // ==================================================================

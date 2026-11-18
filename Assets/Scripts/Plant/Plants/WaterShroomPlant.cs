@@ -12,7 +12,7 @@ public class WaterShroomPlant : Plant
         SpecialNames.Add(SpecialName.Mushroom);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。每天开始时和每天第一次成熟时，周围8格植物生长一次。";
+    public override string Description => $"成熟时获得{coin}金币。每天开始时和每天第一次成熟时，周围8格植物生长1次。";
 
     public override void Summon()
     {

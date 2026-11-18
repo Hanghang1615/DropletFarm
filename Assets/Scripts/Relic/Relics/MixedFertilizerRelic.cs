@@ -19,7 +19,7 @@ public class MixedFertilizerRelic : Relic
     }
 
     public override string Description =>
-        $"同时拥有滋养和娇贵的植物获取金币数+{MixedFertilizerGainBuff.CoinPerLayer}。";
+        $"同时拥有滋养和娇贵的植物金币值+{MixedFertilizerGainBuff.CoinPerLayer}。";
 
     public override void Activate()
     {

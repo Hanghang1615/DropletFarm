@@ -9,7 +9,7 @@ public class EpiphyllumPlant : Plant
         SpecialNames.Add(SpecialName.Flower);
     }
 
-    public override string Description => $"成熟时获得{coin}金币，场上随机一个非昙花的植物立即成熟。";
+    public override string Description => $"成熟时获得{coin}金币，场上随机1株非昙花植物立即成熟。";
 
     public override void Maturing()
     {

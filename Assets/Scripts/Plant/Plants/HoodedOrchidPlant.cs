@@ -6,7 +6,7 @@ using UnityEngine;
 /// <br/>
 /// 细节：<br/>
 /// - 「种下」走 <see cref="PlantPlantedEventArgs"/>：<b>原地替换、重复种植都算</b>，每次 +6 层（叠加）。<br/>
-/// - 娇贵本身带消耗（非滋养浇水时 75% 掉 1 层），所以额外金币会随成长逐渐变少。<br/>
+/// - 娇贵本身带消耗（普通浇水 75% / 滋养浇水 10% 掉 1 层），所以额外金币会随成长逐渐变少。<br/>
 /// - 额外金币在<b>本次成熟清算前</b>取层数，成熟不会清掉娇贵。
 /// </summary>
 public class HoodedOrchidPlant : Plant

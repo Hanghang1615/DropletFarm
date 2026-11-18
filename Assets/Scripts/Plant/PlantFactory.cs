@@ -37,6 +37,7 @@ public class PlantFactory
             PlantType.Dodder => new DodderPlant(),                    // 菟丝子   白
             PlantType.CoinDevourVine => new CoinDevourVinePlant(),    // 吞金蔓   白
             PlantType.PlasticPlant => new PlasticPlant(),             // 塑料植物 白
+            PlantType.GhostGrass => new GhostGrassPlant(),                // 幽灵草   白（小草回收站产物）
 
             // ================= 无流派的 =================
             // 花草菇果同时具备花/草/蘑菇/果四个标签，不属于单一流派，因此放在本组

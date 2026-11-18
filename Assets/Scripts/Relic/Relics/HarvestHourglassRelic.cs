@@ -31,7 +31,7 @@ public class HarvestHourglassRelic : Relic
     /// <summary>是否正在结算本次触发（防止连锁时重复进场）</summary>
     private bool triggering;
 
-    public HarvestHourglassRelic() : base(RelicType.HarvestHourglass, "丰收沙漏", 35, Rarity.Blue, isUnique: true)
+    public HarvestHourglassRelic() : base(RelicType.HarvestHourglass, "丰收沙漏", 30, Rarity.Blue, isUnique: true)
     {
 
     }

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 我全都要：金色品质，价格75，唯一<br/>
+/// 我全都要：金色品质，价格50，唯一<br/>
 /// <b>中间四格（2×2）的植物被视为所有类型</b>（蘑菇 / 花 / 草 / 果）<br/>
 /// <br/>
 /// 实现方式参考「花之痴迷」：给范围内的植物补上四个流派标签，卖掉时只撤掉自己补的那部分
@@ -36,7 +36,7 @@ public class WantItAllRelic : Relic
     private static readonly System.Collections.Generic.IReadOnlyList<SpecialName> AllTribes
         = Tribes.AllSpecialNames;
 
-    public WantItAllRelic() : base(RelicType.WantItAll, "我全都要", 75, Rarity.Golden, isUnique: true)
+    public WantItAllRelic() : base(RelicType.WantItAll, "我全都要", 50, Rarity.Golden, isUnique: true)
     {
 
     }

@@ -9,13 +9,13 @@ using UnityEngine;
 /// </summary>
 public class HoneysucklePlant : Plant
 {
-    public HoneysucklePlant() : base(name: "金银花", PlantType.Honeysuckle, growthTime: 3, coin: 1, price: 35, rarity: Rarity.Golden)
+    public HoneysucklePlant() : base(name: "金银花", PlantType.Honeysuckle, growthTime: 3, coin: 3, price: 35, rarity: Rarity.Golden)
     {
         SpecialNames.Add(SpecialName.Flower);
     }
 
     public override string Description =>
-        $"成熟时获得{coin}金币，并额外获得等同于场上所有花类植物金币值总和的金币（含自己，当前额外+{CountFlowerCoin()}¥）。";
+        $"成熟时获得{coin}金币，并额外获得等同于场上所有花类植物金币值总和的金币（含自己，当前额外+{CountFlowerCoin()}金币）。";
 
     public override void Maturing()
     {

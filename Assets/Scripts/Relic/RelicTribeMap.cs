@@ -29,6 +29,7 @@ public static class RelicTribeMap
             case RelicType.OldLedger: return Tribe.None;
             case RelicType.Shower: return Tribe.None;
             case RelicType.MysteryGold: return Tribe.None;
+            case RelicType.WetClock: return Tribe.None;
 
             // ================= 草类 =================
             case RelicType.GoldenGrass: return Tribe.Grass;
@@ -38,6 +39,7 @@ public static class RelicTribeMap
             case RelicType.ThrivingGrowth: return Tribe.Grass;
             case RelicType.BirthCertificate: return Tribe.Grass;
             case RelicType.DeathCertificate: return Tribe.Grass;
+            case RelicType.ExplosiveSeed: return Tribe.Grass;
 
             // ================= 花类 =================
             case RelicType.HappyFlower: return Tribe.Flower;
@@ -45,6 +47,7 @@ public static class RelicTribeMap
             case RelicType.FlowerDew: return Tribe.Flower;
             case RelicType.NectarJar: return Tribe.Flower;
             case RelicType.FlowerSea: return Tribe.Flower;
+            case RelicType.PollenSpread: return Tribe.Flower;
             case RelicType.SuperFlowerFertilizer: return Tribe.Flower;
             case RelicType.LittleBee: return Tribe.Flower;
 
@@ -56,6 +59,7 @@ public static class RelicTribeMap
             case RelicType.EnokiMushroom: return Tribe.Mushroom;
             case RelicType.CoinMagnet: return Tribe.Mushroom;
             case RelicType.MushroomPotential: return Tribe.Mushroom;
+            case RelicType.MushroomRing: return Tribe.Mushroom;
 
             // ================= 果类 =================
             case RelicType.RipeFruitAroma: return Tribe.Fruit;
@@ -65,6 +69,7 @@ public static class RelicTribeMap
             case RelicType.SuperiorFruit: return Tribe.Fruit;
             case RelicType.Pheromone: return Tribe.Fruit;
             case RelicType.GiantFruit: return Tribe.Fruit;
+            case RelicType.StrangeFruit: return Tribe.Fruit;
 
             // ================= 兰类 =================
             case RelicType.OrchidSoil: return Tribe.Orchid;
@@ -74,6 +79,7 @@ public static class RelicTribeMap
             case RelicType.MixedFertilizer: return Tribe.Orchid;
             case RelicType.GardenShears: return Tribe.Orchid;
             case RelicType.PreciousSpecimen: return Tribe.Orchid;
+            case RelicType.NutrientJar: return Tribe.Orchid;
 
             default: return Tribe.None;
         }

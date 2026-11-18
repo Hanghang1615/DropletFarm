@@ -16,7 +16,7 @@ public class Overcrowding_Disaster : DisasterBase
     public override DisasterType type => DisasterType.Overcrowding;
 
     public override string DisasterName => "合理密植";
-    public override string Description => $"灾难剩余{DisplayRemainDays}天：四周有邻居的植物金币获取量-1，结束后重置。";
+    public override string Description => $"灾难剩余{DisplayRemainDays}天：四周有邻居的植物金币值-1，结束后重置。";
     public override bool IsInstant => false;
 
     public override int RemainDays { get; set; } = 3;

@@ -32,7 +32,7 @@ public class EggYolkFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。场上其他果类每成熟{MaturesPerBonus}次，自身获取金币数+{CoinBonus}，第二天重置。";
+    public override string Description => $"成熟时获得{coin}金币。场上其他果类每成熟{MaturesPerBonus}次，自身金币值+{CoinBonus}，第二天重置。";
 
     public override void Summon()
     {

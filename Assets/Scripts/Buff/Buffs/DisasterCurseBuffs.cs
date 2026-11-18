@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 /// <summary>
 /// 灾难诅咒的公共基类：<b>文案里的名字直接用灾难名</b>，数值按「每层固定幅度」写进
 /// <see cref="Plant.growthTime"/> / <see cref="Plant.coin"/> 的加成层。<br/>
@@ -20,16 +22,16 @@ public abstract class DisasterCurseBuff : AuraBuff
         if (growthDeltaPerLayer != 0)
         {
             effect = growthDeltaPerLayer > 0
-                ? $"生长值增加{totalLayers * growthDeltaPerLayer}"
-                : $"生长值减少{totalLayers * -growthDeltaPerLayer}";
+                ? $"成长值+{totalLayers * growthDeltaPerLayer}"
+                : $"成长值-{totalLayers * -growthDeltaPerLayer}";
         }
 
         if (coinDeltaPerLayer != 0)
         {
             if (effect.Length > 0) effect += "；";
             effect += coinDeltaPerLayer > 0
-                ? $"获取金币数增加{totalLayers * coinDeltaPerLayer}"
-                : $"获取金币数减少{totalLayers * -coinDeltaPerLayer}";
+                ? $"金币值+{totalLayers * coinDeltaPerLayer}"
+                : $"金币值-{totalLayers * -coinDeltaPerLayer}";
         }
 
         return $"{CurseName}诅咒({totalLayers})：{effect}";
@@ -101,7 +103,7 @@ public class WitherCurseBuff : DisasterCurseBuff
         owner.coin.Remove(DataLayer.PostMulAdd, this);
     }
 
-    public override string GetPanelText(int totalLayers) => "萎靡诅咒：获取金币数归0";
+    public override string GetPanelText(int totalLayers) => "萎靡诅咒：金币值归0";
 }
 
 /// <summary>嫉妒诅咒：生长值 +N（每天第一次成熟后 +1，次日还原）</summary>
@@ -110,6 +112,22 @@ public class EnvyCurseBuff : DisasterCurseBuff
     protected override string CurseName => "嫉妒";
     protected override int growthDeltaPerLayer => 1;
     protected override int coinDeltaPerLayer => 0;
+
+    /// <summary>
+    /// <b>每天开始时自己移除自己</b>（「每天第一次成熟后 +1，<b>次日还原</b>」里的还原就是这步）<br/>
+    /// <br/>
+    /// ⚠ 不能只靠灾难自己的 <c>RemoveAllBuffsOfMine</c>：灾难在最后一天早上退订 + End，
+    /// 而早上同样有成熟事件（滋养日结兑现、番果/龙宫果开局催熟），时序一旦错开，
+    /// 诅咒可能在灾难收尾之后才挂上，就永远留在宿主身上（用户 2026-11-17 报的 bug）。<br/>
+    /// 让 Buff 自己一天到期，从根上杜绝泄漏；灾难那边的每日清理保留，双保险。
+    /// </summary>
+    public override void OnDayStart(Plant owner)
+    {
+        if (owner == null || owner.UI == null) return;
+
+        //只撤本来源（那场嫉妒）挂的诅咒
+        owner.buffs.RemoveAllFrom(source);
+    }
 }
 
 /// <summary>虫灾诅咒：生长值 +N（每天随机一半植物 +1，次日还原）</summary>
@@ -118,4 +136,47 @@ public class InsectPlagueCurseBuff : DisasterCurseBuff
     protected override string CurseName => "虫灾";
     protected override int growthDeltaPerLayer => 1;
     protected override int coinDeltaPerLayer => 0;
+}
+
+/// <summary>
+/// 病毒诅咒：获取金币数 -N（N = 层数）<br/>
+/// <br/>
+/// <b>每天的 +1 层与传染四周由灾难 <see cref="Virus_Disaster"/> 统一驱动</b>（不在本 Buff 的
+/// <see cref="OnDayStart"/> 里做）：OneDayStart 是按格子顺序逐株通知的，若让新感染的邻居
+/// 当场又 +1 又传染，一个早上就能沿遍历顺序级联铺满全场，扩散速度取决于遍历顺序 —— 必须避免。<br/>
+/// <br/>
+/// 本 Buff 只保留一条<b>兜底自清</b>：每天开始时检查来源灾难还在不在「正在生效」列表里，
+/// 不在（被异常路径移除、End 没跑到的历史泄漏）就把自己摘干净，防泄漏（同嫉妒诅咒的修复思路）。
+/// </summary>
+public class VirusCurseBuff : DisasterCurseBuff
+{
+    protected override string CurseName => "病毒";
+    protected override int growthDeltaPerLayer => 0;
+    protected override int coinDeltaPerLayer => -1;
+
+    public override void OnDayStart(Plant owner)
+    {
+        if (owner == null || owner.UI == null) return;
+
+        //来源灾难已经不在了：自删（正常路径由灾难 End 统一 RemoveAllFrom，走不到这里）
+        if (!IsSourceDisasterActive())
+        {
+            owner.buffs.RemoveAllFrom(source);
+        }
+    }
+
+    /// <summary>施加本诅咒的灾难是否仍在「正在生效」列表里</summary>
+    private bool IsSourceDisasterActive()
+    {
+        var mp = MainPlaying.Instance;
+        if (mp == null || source == null) return false;
+
+        List<DisasterBase> list = mp.currentDisasters;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (ReferenceEquals(list[i], source)) return true;
+        }
+
+        return false;
+    }
 }

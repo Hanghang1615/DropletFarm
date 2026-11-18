@@ -13,5 +13,5 @@ public class EggYolkFruitGainBuff : AuraBuff
     protected override int coinDeltaPerLayer => 1;
 
     public override string GetPanelText(int totalLayers)
-        => $"蛋黄果增益({totalLayers})：获取金币数增加{totalLayers}";
+        => $"蛋黄果增益({totalLayers})：金币值+{totalLayers}";
 }

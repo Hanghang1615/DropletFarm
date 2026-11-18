@@ -12,7 +12,7 @@ using UnityEngine;
 public class OldLedgerRelic : Relic
 {
     /// <summary>返还比例</summary>
-    private const float RefundRate = 0.08f;
+    private const float RefundRate = 0.1f;
 
     public OldLedgerRelic() : base(RelicType.OldLedger, "旧账本", 35, Rarity.Blue, isUnique: true)
     {

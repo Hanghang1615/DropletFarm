@@ -9,7 +9,7 @@ public class DeathGrassPlant : Plant
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时获得{coin}金币，周围8格所有草类植物死亡；种下后，场上每死亡一个植物，其获取金币数+1。";
+    public override string Description => $"成熟时获得{coin}金币，周围8格所有草类植物死亡；种下后，场上每死亡1株植物，其金币值永久+1。";
 
     public override void Summon()
     {

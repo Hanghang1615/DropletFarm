@@ -28,7 +28,7 @@ public class SandFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。种下后，本行每有一株果类植物（含自己），自身成长值-1（最低为1）。";
+    public override string Description => $"成熟时获得{coin}金币。种下后，本行每有1株果类植物（含自己），自身成长值-1（最低为1）。";
 
     public override void Summon()
     {

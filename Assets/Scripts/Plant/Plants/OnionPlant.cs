@@ -4,7 +4,7 @@ public class OnionPlant : Plant
     {
 
     }
-    public override string Description => $"成熟时获得{coin}金币，并减少1成长值。成长值最低为1。";
+    public override string Description => $"成熟时获得{coin}金币，并永久-1成长值。成长值最低为1。";
 
     public override void Maturing()
     {

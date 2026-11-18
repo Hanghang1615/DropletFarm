@@ -4,12 +4,12 @@ using UnityEngine;
 
 public class SucculentPlant : Plant
 {
-    public SucculentPlant() : base(name: "小多肉", PlantType.Succulent, growthTime: 3, coin: 3, price: 6)
+    public SucculentPlant() : base(name: "小多肉", PlantType.Succulent, growthTime: 2, coin: 2, price: 5)
     {
 
     }
 
-    public override string Description => $"成熟时获得{coin}金币。上下左右4格植物成熟时，自身生长1次。";
+    public override string Description => $"成熟时获得{coin}金币。四周植物成熟时，自身生长1次。";
 
     public override void Summon()
     {

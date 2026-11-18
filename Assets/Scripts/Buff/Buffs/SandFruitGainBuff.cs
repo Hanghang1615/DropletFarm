@@ -13,5 +13,5 @@ public class SandFruitGainBuff : AuraBuff
     protected override int coinDeltaPerLayer => 0;
 
     public override string GetPanelText(int totalLayers)
-        => $"沙果增益({totalLayers})：生长值减少{totalLayers}";
+        => $"沙果增益({totalLayers})：成长值-{totalLayers}";
 }

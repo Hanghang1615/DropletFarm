@@ -14,7 +14,7 @@ public class Envy_Disaster : DisasterBase
     public override DisasterType type => DisasterType.Envy;
 
     public override string DisasterName => "嫉妒";
-    public override string Description => $"灾难剩余{DisplayRemainDays}天：植物每天第一次成熟后生长值+1，第二天重置。";
+    public override string Description => $"灾难剩余{DisplayRemainDays}天：植物每天第一次成熟后成长值+1，第二天重置。";
     public override bool IsInstant => false;
 
     public override int RemainDays { get; set; } = 3;

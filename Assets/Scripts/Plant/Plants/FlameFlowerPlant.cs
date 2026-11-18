@@ -4,12 +4,12 @@ using UnityEngine;
 
 public class FlameFlowerPlant : Plant
 {
-    public FlameFlowerPlant() : base(name: "火焰花", PlantType.FlameFlower, growthTime: 4, coin: 2, price: 35, rarity: Rarity.Golden)
+    public FlameFlowerPlant() : base(name: "火焰花", PlantType.FlameFlower, growthTime: 3, coin: 1, price: 35, rarity: Rarity.Golden)
     {
         SpecialNames.Add(SpecialName.Flower);
     }
 
-    public override string Description => $"成熟时获得{coin}金币，烧毁周围8格随机一个花类植物，其获得金币数增加到此植物身上。";
+    public override string Description => $"成熟时获得{coin}金币，烧毁周围8格随机1株花类植物，其金币值加给本植物。";
 
     public override void Maturing()
     {

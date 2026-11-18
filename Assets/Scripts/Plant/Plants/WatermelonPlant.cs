@@ -10,7 +10,7 @@ public class WatermelonPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{coin}金币，额外获得等同于当前剩余水滴数量的金币（当前额外+{GetExtraCoin()}¥）。";
+        $"成熟时获得{coin}金币，额外获得等同于当前剩余水滴数量的金币（当前额外+{GetExtraCoin()}金币）。";
 
     /// <summary>
     /// 成熟时额外获得的金币数 = 当前剩余水滴数量（保底 0）<br/>

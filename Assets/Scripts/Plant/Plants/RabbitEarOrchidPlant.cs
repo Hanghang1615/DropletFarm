@@ -24,8 +24,8 @@ public class RabbitEarOrchidPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{coin}金币，上下左右4格植物各获得{DelicateLayersPerNeighbor}层娇贵；" +
-        $"四周植物的娇贵层数合计每有{DelicatePerNutrient}层，自身获得1层滋养。";
+        $"成熟时获得{coin}金币，四周植物各获得{DelicateLayersPerNeighbor}层娇贵；" +
+        $"其娇贵层数合计每有{DelicatePerNutrient}层，自身获得1层滋养。";
 
     public override void Maturing()
     {

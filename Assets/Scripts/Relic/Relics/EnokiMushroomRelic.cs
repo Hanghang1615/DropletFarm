@@ -17,7 +17,7 @@ public class EnokiMushroomRelic : Relic
     /// <summary>
     /// 每个相邻蘑菇给植物增加的层数（1 层 = +1 金币）
     /// </summary>
-    private const int CoinBonusPerMushroom = 1;
+    private const int CoinBonusPerMushroom = 2;
 
     /// <summary>是否正在重算（改金币可能连锁弄死狗尾草等植物，进而再次请求重算）</summary>
     private bool refreshing;
@@ -31,7 +31,7 @@ public class EnokiMushroomRelic : Relic
     }
 
     public override string Description =>
-        $"蘑菇类植物四周的植物获取金币数+{CoinBonusPerMushroom}（挨着几个蘑菇就加几）。";
+        $"蘑菇类植物四周的植物金币值+{CoinBonusPerMushroom}（挨着几个蘑菇就+几）。";
 
     public override void Activate()
     {

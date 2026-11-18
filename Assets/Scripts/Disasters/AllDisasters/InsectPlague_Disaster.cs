@@ -12,7 +12,7 @@ public class InsectPlague_Disaster : DisasterBase
     public override DisasterType type => DisasterType.InsectPlague;
 
     public override string DisasterName => "虫灾";
-    public override string Description => $"灾难剩余{DisplayRemainDays}天：每天一半植物生长值+1，第二天重置。";
+    public override string Description => $"灾难剩余{DisplayRemainDays}天：每天一半植物成长值+1，第二天重置。";
     public override bool IsInstant => false;
 
     public override int RemainDays { get; set; } = 3;

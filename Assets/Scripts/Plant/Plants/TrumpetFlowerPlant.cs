@@ -7,7 +7,7 @@ public class TrumpetFlowerPlant : Plant
         SpecialNames.Add(SpecialName.Flower);
     }
 
-    public override string Description => $"成熟时获得{coin}金币，每次成熟都使周围8格所有花类植物下一次成熟时的金币收益+1（可叠加）。";
+    public override string Description => $"成熟时获得{coin}金币，每次成熟都使周围8格所有花类植物下一次成熟时的金币值+1（可叠加）。";
 
     public override void Maturing()
     {

@@ -13,14 +13,14 @@ public class GoldenGrassRelic : Relic
     /// <summary>
     /// 每株草类植物增加的层数（1 层 = +1 金币）
     /// </summary>
-    private const int GrassCoinBonus = 2;
+    private const int GrassCoinBonus = 3;
 
     public GoldenGrassRelic() : base(RelicType.GoldenGrass, "黄金草", 30, Rarity.Blue)
     {
 
     }
 
-    public override string Description => $"草类植物获取的金币数加{GrassCoinBonus}。";
+    public override string Description => $"草类植物金币值+{GrassCoinBonus}。";
 
     public override void Activate()
     {

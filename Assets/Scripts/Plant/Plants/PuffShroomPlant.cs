@@ -4,18 +4,18 @@ using UnityEngine;
 
 /// <summary>
 /// 小喷菇：蘑菇类，价格4，成长值2，金币值2<br/>
-/// <b>成熟时，上下左右 4 格植物中随机 2 株各生长 1 次</b>（不足 2 株时有多少浇多少）
+/// <b>成熟时，上下左右 4 格植物中随机 1 株各生长 1 次</b>（不足 2 株时有多少浇多少）
 /// </summary>
 public class PuffShroomPlant : Plant
 {
     /// <summary>每次成熟让几个邻居生长</summary>
-    private const int GrowCount = 2;
+    private const int GrowCount = 1;
 
     public PuffShroomPlant() : base(name: "小喷菇", PlantType.PuffShroom, growthTime: 2, coin: 2, price: 4)
     {
         SpecialNames.Add(SpecialName.Mushroom);
     }
-    public override string Description => $"成熟时获得{coin}金币，上下左右4格植物中的随机{GrowCount}个植物各生长1次。";
+    public override string Description => $"成熟时获得{coin}金币，四周植物中的随机{GrowCount}株各生长1次。";
 
     public override void Maturing()
     {

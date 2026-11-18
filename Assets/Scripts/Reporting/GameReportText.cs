@@ -115,6 +115,7 @@ public static class GameReportText
         sb.AppendLine($"购买除草剂：{s.herbicideCount} 次，总共花费 {s.herbicideCoin}¥");
 
         if (s.relicCount > 0) sb.AppendLine($"购买遗物：{s.relicCount} 个，总共花费 {s.relicCoin}¥");
+        if (s.upgradeCount > 0) sb.AppendLine($"商店升级：{s.upgradeCount} 次，总共花费 {s.upgradeCoin}¥");
         if (s.relicRefundCoin > 0) sb.AppendLine($"回收遗物：返还 {s.relicRefundCoin}¥（不计入遗物收益）");
         if (s.rentCoin > 0) sb.AppendLine($"缴纳租金：总共 {s.rentCoin}¥");
 
@@ -194,7 +195,7 @@ public static class GameReportText
             return;
         }
 
-        sb.AppendLine("这些遗物没有直接发钱，而是提高了植物的金币产出。");
+        sb.AppendLine("这些遗物没有直接发钱，而是提高了植物产出的金币值。");
         sb.AppendLine("钱已经算在上面的「植物收益」里了，这里只是把功劳拆出来。");
 
         for (int i = 0; i < list.Count; i++)

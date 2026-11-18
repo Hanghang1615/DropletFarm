@@ -410,6 +410,9 @@ public class ShopSystem
 
         //打开商店/金币变化后，遗物商品也要刷新能否购买
         UpdateRelicProducts();
+
+        //一次性升级按钮：天数解锁 / 金币够不够 / 是否已购买，都跟在这里刷
+        mp.Upgrades?.RefreshAll();
     }
 
     /// <summary>

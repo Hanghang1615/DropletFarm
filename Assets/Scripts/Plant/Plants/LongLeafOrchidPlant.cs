@@ -24,7 +24,7 @@ public class LongLeafOrchidPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{coin}金币；非滋养浇水时获得{NutrientLayersPerGrow}层滋养，滋养浇水时成长值-{GrowthReducePerNutrient}（最低为1）。";
+        $"成熟时获得{coin}金币；非滋养浇水时获得{NutrientLayersPerGrow}层滋养，滋养浇水时成长值永久-{GrowthReducePerNutrient}（最低为1）。";
 
     public override bool WaterOnce(WaterSource waterFrom = default, object source = null)
     {

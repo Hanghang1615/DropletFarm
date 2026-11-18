@@ -24,7 +24,7 @@ public class SuperiorFruitRelic : Relic
     }
 
     public override string Description =>
-        $"每天第一个成熟的果类植物获取金币数+{CoinBonus}。";
+        $"每天第一个成熟的果类植物金币值永久+{CoinBonus}。";
 
     public override void Activate()
     {

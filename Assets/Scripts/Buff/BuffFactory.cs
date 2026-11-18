@@ -41,8 +41,14 @@ public static class BuffFactory
             case BuffType.GlowingFruitGain: return new GlowingFruitGainBuff();
             case BuffType.HappyFlowerGain: return new HappyFlowerGainBuff();
             case BuffType.SuperiorFruitGain: return new SuperiorFruitGainBuff();
-            case BuffType.ThrivingGrowthGain: return new ThrivingGrowthGainBuff();
             case BuffType.SuperFlowerFertilizerGain: return new SuperFlowerFertilizerGainBuff();
+
+            //遗物标记型 Buff（来源 = 遗物实例，无数值效果）
+            case BuffType.ExplosiveSeed: return new ExplosiveSeedBuff();
+
+            //流派蓝遗物：数值型（来源 = 遗物实例）
+            case BuffType.MushroomRingGain: return new MushroomRingGainBuff();
+            case BuffType.StrangeFruitGain: return new StrangeFruitGainBuff();
 
             //灾难诅咒（来源 = 灾难实例）
             case BuffType.DevaluationCurse: return new DevaluationCurseBuff();
@@ -50,6 +56,7 @@ public static class BuffFactory
             case BuffType.WitherCurse: return new WitherCurseBuff();
             case BuffType.EnvyCurse: return new EnvyCurseBuff();
             case BuffType.InsectPlagueCurse: return new InsectPlagueCurseBuff();
+            case BuffType.VirusCurse: return new VirusCurseBuff();
 
             //永恒增益（施加者死亡也不会被撤销）
             case BuffType.DeathGrassConsume: return new DeathGrassConsumeBuff();

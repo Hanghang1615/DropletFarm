@@ -13,7 +13,7 @@ public class HayBalePlant : Plant
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时获得{coin}金币，并假死一次（视为死亡一次，但不会真的消失）。";
+    public override string Description => $"成熟时获得{coin}金币，并假死1次（视为死亡1次，但不会真的消失）。";
 
     public override void Maturing()
     {

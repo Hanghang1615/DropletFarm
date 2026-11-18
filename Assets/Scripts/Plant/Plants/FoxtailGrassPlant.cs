@@ -5,17 +5,43 @@ using UnityEngine;
 /// <summary>
 /// 狗尾草：草类，绿色品质，价格6，成长值2，金币值6<br/>
 /// 每次成熟后自身获取金币数永久 -1；获取金币数降到 0 时立即枯死<br/>
+/// <b>死亡时返还 4 滴水</b>（用户 2026-11-16 新增，任何死法都算）<br/>
 /// 不只是自己扣，任何因素（臭臭花光环、贬值/萎靡灾难等）把获取金币数压到 0 也会死，
 /// 统一靠 Plant.OnCoinChanged 这个钩子来判定，不依赖具体的扣钱路径
 /// </summary>
 public class FoxtailGrassPlant : Plant
 {
+    /// <summary>死亡时返还的水滴数</summary>
+    private const int WaterGainOnDeath = 4;
+
     public FoxtailGrassPlant() : base(name: "狗尾草", PlantType.FoxtailGrass, growthTime: 2, coin: 6, price: 6, rarity: Rarity.Green)
     {
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。每次成熟后自身获取金币数永久-1，获取金币数降到0时枯死。";
+    public override string Description => $"成熟时获得{coin}金币。每次成熟后自身金币值永久-1，降到0时死亡。死亡时返还{WaterGainOnDeath}滴水。";
+
+    /// <summary>
+    /// 死亡（除草剂铲除 / 灾难致死 / 被顶替 / 金币归零枯死）时返还 4 滴水<br/>
+    /// <br/>
+    /// ⚠ 放在 <see cref="Destroy"/> 而不是 <see cref="OnCoinChanged"/>：
+    /// Destroy 是所有真正死亡的必经之路，能覆盖全部死法；
+    /// 而免死（塑料植物）与叶子伞替死都在 Destroy **之前**就被拦下、不会走到这里，
+    /// 正好符合「没真死就不该给水」。
+    /// </summary>
+    public override void Destroy()
+    {
+        var mp = MainPlaying.Instance;
+        if (mp != null)
+        {
+            mp.waterCount += WaterGainOnDeath;
+
+            //此时 UI 还没被 base.Destroy() 置空，可以飘水数字
+            UI?.SummonWaterNumber(WaterGainOnDeath);
+        }
+
+        base.Destroy();
+    }
 
     /// <summary>
     /// 是否正在执行「金币归零 → 枯死」的流程，防止 RemovePlant 过程里的金币变动再次触发
@@ -72,6 +98,8 @@ public class FoxtailGrassPlant : Plant
 
                 UI?.UpdateInfos();
             }
+
+            //真死时的 4 滴水由 Destroy() 统一发放（覆盖所有死法，这里不重复给）
         }
         finally
         {

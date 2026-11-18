@@ -207,6 +207,10 @@ public enum PlantType
     /// </summary>
     PlasticPlant,
     /// <summary>
+    /// 幽灵草（白色，草类标签，小草回收站产物）
+    /// </summary>
+    GhostGrass,
+    /// <summary>
     /// 叶子伞（绿色，无流派）
     /// </summary>
     LeafUmbrella,
@@ -354,8 +358,8 @@ public enum BuffType
     Nutrient,
 
     /// <summary>
-    /// 娇贵：无特殊效果；<b>宿主每次“非滋养浇水”的成长有 75% 概率减少 1 层</b><br/>
-    /// 用来消耗「滋养」层数（持有遗物「兰花土」时降至 40%，见 <c>DelicateBuff.ChanceFor</c>）
+    /// 娇贵：无特殊效果；<b>宿主每次成长有概率减少 1 层</b>（普通浇水 75%、滋养浇水 10%）<br/>
+    /// 用来消耗「滋养」层数（持有遗物「兰花土」时降至 40% / 5%，见 <c>DelicateBuff.ChanceFor</c>）
     /// </summary>
     Delicate,
 
@@ -387,7 +391,7 @@ public enum BuffType
     /// <summary>金针菇增益：蘑菇类四周植物获取金币数 +N（N = 相邻蘑菇数）</summary>
     EnokiMushroomGain,
 
-    /// <summary>花海增益：被随机挑中的花类植物获取金币数 +N（N = 被挑中次数）</summary>
+    /// <summary>花海增益：花类植物获取金币数 +N（N = 层数，非永久，每天按达标情况重算）</summary>
     FlowerSeaGain,
 
     /// <summary>巨大果实增益：果类植物成长值 +N、获取金币数 +2N（N = 层数）</summary>
@@ -402,12 +406,19 @@ public enum BuffType
     /// <summary>优良果实增益：果类植物获取金币数 +N（N = 累计触发次数）</summary>
     SuperiorFruitGain,
 
-    /// <summary>茁壮成长增益：草类植物获取金币数 +N（N = 累计触发次数）</summary>
-    ThrivingGrowthGain,
-
     /// <summary>超级花肥增益：花类植物成长值 -N（N = 层数）</summary>
     SuperFlowerFertilizerGain,
 
+    /// <summary>
+    /// 爆炸种子：纯标记，无数值效果；<b>宿主下次成熟时额外成熟 2 次，随后死亡</b><br/>
+    /// 由遗物「爆炸种子」施加（来源 = 遗物实例），结算前先摘掉 → 额外成熟不会重复触发
+    /// </summary>
+    ExplosiveSeed,
+    /// <summary>蘑菇年轮增益：获取金币数 +N（N = 层数，最多 5，每天重置）</summary>
+    MushroomRingGain,
+
+    /// <summary>奇异果增益：获取金币数 ×1.5（乘区，每天重 roll 一行/一列的果类）</summary>
+    StrangeFruitGain,
     // ==================================================================
     // 永恒增益：数值一旦加上就属于宿主，施加者死亡也不会被撤销
     // ==================================================================
@@ -430,7 +441,7 @@ public enum BuffType
     /// <summary>火焰花吞噬：获取金币数 +N（N = 烧毁植物当时的金币值）</summary>
     FlameFlowerConsume,
 
-    /// <summary>盼金莲增益：获取金币数 +N（N = 目标当前金币值 → 效果就是翻倍）</summary>
+    /// <summary>盼金莲增益：获取金币数 +N（N = 目标当前金币值 ×2 → 效果就是 ×3）</summary>
     GoldenLotusGain,
 
     // ==================================================================
@@ -451,6 +462,9 @@ public enum BuffType
 
     /// <summary>虫灾诅咒：生长值 +N（每天随机一半植物 +1，次日还原）</summary>
     InsectPlagueCurse,
+
+    /// <summary>病毒诅咒：获取金币数 -N（N = 层数）；每天由灾难 +1 层并传染四周</summary>
+    VirusCurse,
 }
 #endregion
 #region 遗物类型
@@ -568,7 +582,7 @@ public enum RelicType
     /// </summary>
     ArtificialRain,
     /// <summary>
-    /// 花海（每天开始，花类超过10株时随机三分之一金币+1）
+    /// 花海（每天开始，花类超过10株时所有花类金币+3，非永久）
     /// </summary>
     FlowerSea,
     /// <summary>
@@ -580,15 +594,15 @@ public enum RelicType
     /// </summary>
     LittleBee,
     /// <summary>
-    /// 茁壮成长（草类出现时 80% 金币+1）
+    /// 茁壮成长（草类出现时四周随机2株生长1次）
     /// </summary>
     ThrivingGrowth,
     /// <summary>
-    /// 出生证明（草类出现时周围8格生长1次）
+    /// 出生证明（草类出现时其他植物各生长1次）
     /// </summary>
     BirthCertificate,
     /// <summary>
-    /// 死亡证明（草类死亡时 33% 把自身金币给四周随机一株）
+    /// 死亡证明（草类死亡时把自身金币给四周随机一株）
     /// </summary>
     DeathCertificate,
     /// <summary>
@@ -659,6 +673,30 @@ public enum RelicType
     /// 珍贵标本（植物每有3层娇贵，获取金币数+1）
     /// </summary>
     PreciousSpecimen,
+    /// <summary>
+    /// 湿润时钟（每3天额外获得10滴水）
+    /// </summary>
+    WetClock,
+    /// <summary>
+    /// 爆炸种子（草类向：植物成熟时额外成熟2次随后死亡，每日限5次）
+    /// </summary>
+    ExplosiveSeed,
+    /// <summary>
+    /// 花粉传播（花类成熟时，四周植物各 75% 概率生长1次）
+    /// </summary>
+    PollenSpread,
+    /// <summary>
+    /// 蘑菇年轮（蘑菇成熟时自身金币+1，最多叠5层，每天重置）
+    /// </summary>
+    MushroomRing,
+    /// <summary>
+    /// 奇异果（每天随机一行/一列，线上果类金币+50%）
+    /// </summary>
+    StrangeFruit,
+    /// <summary>
+    /// 养料罐（每天结束，场上每5层滋养获得1金币）
+    /// </summary>
+    NutrientJar,
 }
 #endregion
 /// <summary>
@@ -746,6 +784,12 @@ public enum DisasterType
     Overcrowding,
     /// <summary>谣言</summary>
     Rumor,
+    /// <summary>魔咒</summary>
+    Curse,
+    /// <summary>盗窃</summary>
+    Theft,
+    /// <summary>病毒</summary>
+    Virus,
 }
 #endregion
 public enum Rarity

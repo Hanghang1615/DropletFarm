@@ -32,7 +32,7 @@ public class GlowingFruitRelic : Relic
 
     }
 
-    public override string Description => $"场上每有一株果类植物，所有植物获取金币数+{CoinBonusPerFruit}。";
+    public override string Description => $"场上每有1株果类植物，所有植物金币值+{CoinBonusPerFruit}。";
 
     public override void Activate()
     {

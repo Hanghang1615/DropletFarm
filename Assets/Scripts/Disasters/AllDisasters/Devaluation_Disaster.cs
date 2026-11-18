@@ -12,7 +12,7 @@ public class Devaluation_Disaster : DisasterBase
     public override DisasterType type => DisasterType.Devaluation;
 
     public override string DisasterName => "贬值";
-    public override string Description => $"灾难剩余{DisplayRemainDays}天：所有植物金币获取量-1。";
+    public override string Description => $"灾难剩余{DisplayRemainDays}天：所有植物金币值-1。";
     public override bool IsInstant => false;
 
     public override int RemainDays { get; set; } = 3;

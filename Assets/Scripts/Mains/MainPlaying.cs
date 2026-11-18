@@ -74,6 +74,12 @@ public class MainPlaying : MonoBehaviour
     public RelicShelf Relics { get; private set; }
 
     /// <summary>
+    /// 商店一次性升级（额外遗物商品 / 额外遗物栏位），运行时创建按钮<br/>
+    /// 逻辑实现全部在 <see cref="Mains.ShopUpgrades"/>
+    /// </summary>
+    public ShopUpgrades Upgrades { get; private set; }
+
+    /// <summary>
     /// 当前可用的遗物栏位数（基础 4，宝宝模式 5，背包遗物生效时再 +2）<br/>
     /// ⚠ 这个字段序列化在场景里，所以必须留在本组件上（不能搬进 RelicShelf）
     /// </summary>
@@ -253,15 +259,30 @@ public class MainPlaying : MonoBehaviour
     }
 
     /// <summary>
-    /// 兜底：把这一帧里没来得及 flush 的飘字补上<br/>
-    /// 正常路径在 <see cref="ProcessWaterQueue"/> / <see cref="OneDayStart"/> 里已经刷过，
-    /// 但「遗物直接催熟」「灾难强制成长」这类不走浇水队列的路径也会累加飘字，
-    /// 这里统一收尾，保证不会因为漏调而一个数字都不显示。<br/>
-    /// 没东西可飘时每格只是一次 <c>pending == 0</c> 判断，开销可以忽略。
+    /// UI 是否需要重刷（<see cref="UpdateUIs"/> 只置这个标记，真正重刷在 <see cref="LateUpdate"/>）
+    /// </summary>
+    private bool uiDirty;
+
+    /// <summary>
+    /// 每帧收尾：补飘字 + 把这一帧攒下来的 UI 刷新**合并成一次**执行<br/>
+    /// <br/>
+    /// ⚠ <b>为什么必须合并</b>：<see cref="UpdateUIs"/> 是全量重刷（顶部文本 + 商店 4 格 +
+    /// 灾难提示（含 <c>FitDisasterTipFont</c> 的文本测量，会触发 Text 网格重建）+ 16 个格子），
+    /// 而 <see cref="PlantAt"/> / <see cref="RemovePlant"/> / <see cref="ChangePlant"/> /
+    /// <see cref="WaterOnce"/> 引发的每次成熟与死亡都会调它一次。<br/>
+    /// 「野草 + 腐殖土 + 爆炸种子」这类连锁一天能推动近万次生长（实测对局报告：8794 次），
+    /// 逐次全量重刷直接把帧率打下来。合并后每帧最多刷 1 次，玩法逻辑与表现都不变。<br/>
+    /// <br/>
+    /// 没东西可飘 / 没东西要刷时，这里只是几个 0 判断，开销可以忽略。
     /// </summary>
     private void LateUpdate()
     {
         FlushAllNumberTexts();
+
+        if (!uiDirty) return;
+
+        uiDirty = false;
+        RefreshUIAll();
     }
 
     /// <summary>
@@ -303,6 +324,8 @@ public class MainPlaying : MonoBehaviour
         //遗物栏系统：同上
         Relics = new RelicShelf(this);
 
+        //商店一次性升级：同上（按钮运行时创建，不占场景引用）
+        Upgrades = new ShopUpgrades(this);
         //灾难系统：同上
         Disasters = new DisasterSystem(this);
 
@@ -337,7 +360,7 @@ public class MainPlaying : MonoBehaviour
 
     public void Init()
     {
-        coin = 0;
+        coin = 100000;
         dayCount = 1;
         coefficient = RentIntervalDays;
         waterCount = WaterPerDay;
@@ -346,6 +369,9 @@ public class MainPlaying : MonoBehaviour
         RunTribeSelection.BeginRun();
 
         Shop.ResetForNewGame();
+
+        //商店一次性升级：开新局清空购买状态
+        Upgrades.ResetForNewGame();
         rentMultiplier = 1f;
         isGameOver = false;
         endlessMode = false;
@@ -424,6 +450,9 @@ public class MainPlaying : MonoBehaviour
         Shop.ResetFreeRefresh();//新开局也算新的一天，免费刷新可用
         InitRelicSlots();//生成遗物格子
         RefreshRelicProductOnNewDay();//遗物商店上架遗物商品
+
+        //刷新按钮上提到遗物商品下方，并在其下排好两个一次性升级按钮
+        Upgrades.LayoutButtons();
     }
 
     public void OneDayStart()
@@ -1359,7 +1388,21 @@ public class MainPlaying : MonoBehaviour
     #endregion
 
 
+    /// <summary>
+    /// 请求刷新 UI：<b>只置脏标记</b>，真正的重刷在 <see cref="LateUpdate"/> 里每帧合并执行一次<br/>
+    /// <br/>
+    /// ⚠ 调用方**不要**指望它同步生效（本方法原本就是纯表现刷新，没有任何逻辑依赖它的返回值）。
+    /// 如果确实需要立刻拿到最新显示（极少见），直接调 <see cref="RefreshUIAll"/>。
+    /// </summary>
     public void UpdateUIs()
+    {
+        uiDirty = true;
+    }
+
+    /// <summary>
+    /// 全量重刷 UI（由 <see cref="LateUpdate"/> 每帧最多调一次）
+    /// </summary>
+    private void RefreshUIAll()
     {
         DayInfo.text = endlessMode ? $"第{dayCount}天（无尽）" : $"第{dayCount}天";
         CoinInfo.text = $"金币:{coin}¥";
@@ -1585,6 +1628,12 @@ public class MainPlaying : MonoBehaviour
     /// <summary>把遗物放进第一个空格子，成功返回 true</summary>
     public bool AddRelic(Relic relic) => Relics.AddRelic(relic);
 
+    /// <summary>
+    /// 拖拽换位：把 from 格子的遗物挪到 to 格子（目标有遗物则整体往后顺延）<br/>
+    /// 顺带把空格子压到末尾，方便玩家把好遗物挤到前面、之后卖掉背包
+    /// </summary>
+    public bool MoveRelic(int from, int to) => Relics.MoveRelic(from, to);
+
     /// <summary>点击遗物：记录待回收目标并弹出确认面板</summary>
     public void RequestSellRelic(Relic relic) => Relics.RequestSellRelic(relic);
 
@@ -1686,6 +1735,15 @@ public class MainPlaying : MonoBehaviour
 
     public Button RefresButton;
     public Text RefreshButtonText;
+
+    // ===== 商店一次性升级的两个按钮（已摆进 SampleScene，可直接在 Inspector 里调位置/尺寸）=====
+    /// <summary>「额外遗物商品」按钮（场景引用，留空则运行时兜底创建）</summary>
+    public Button ShopUpgradeProductButton;
+    public Text ShopUpgradeProductText;
+
+    /// <summary>「额外遗物栏位」按钮（场景引用，留空则运行时兜底创建）</summary>
+    public Button ShopUpgradeSlotButton;
+    public Text ShopUpgradeSlotText;
 
     /// <summary>
     /// 商店左上角的补货提示文本（可留空，运行时会自动创建）

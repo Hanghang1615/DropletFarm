@@ -5,9 +5,11 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 遗物格子：空格子只显示方格，有遗物时显示名称，鼠标悬浮显示描述，点击卖掉（返还20%金币）
+/// 遗物格子：空格子只显示方格，有遗物时显示名称，鼠标悬浮显示描述，点击卖掉（返还20%金币）<br/>
+/// <b>还支持拖拽换位</b>：拖到另一格松手即可调换位置，目标格有遗物时整体往后顺延（收纳式插入）。
 /// </summary>
-public class RelicUIControl : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+public class RelicUIControl : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
+    IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     public Button RelicButton;
 
@@ -59,6 +61,8 @@ public class RelicUIControl : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     private void OnDisable()
     {
         HideTooltip();
+        EndDragVisuals();
+        suppressClick = false;
     }
 
     /// <summary>
@@ -143,6 +147,7 @@ public class RelicUIControl : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     {
         if (isShow) return;
         if (relic == null) return;
+        if (IsAnyDragging) return;                 //拖拽中不弹描述，避免挡住格子
         if (!MainPlaying.Instance.ShowDescriptionUI) return;
 
         isShow = true;
@@ -163,13 +168,212 @@ public class RelicUIControl : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     }
 
     /// <summary>
-    /// 点击遗物 → 弹出回收确认面板（不直接卖掉，防误触）
+    /// 点击遗物 → 弹出回收确认面板（不直接卖掉，防误触）<br/>
+    /// ⚠ 刚拖拽完的那一次松手不算点击（否则拖一下就弹出回收面板）
     /// </summary>
     public void RelicOnClick()
     {
+        if (suppressClick) return;
         if (relic == null) return;
 
         MainPlaying.Instance.RequestSellRelic(relic);
+    }
+
+    // ==================================================================
+    // 拖拽换位（收纳）
+    // ==================================================================
+
+    /// <summary>拖拽时跟随光标的半透明残影</summary>
+    private GameObject dragGhost;
+    private RectTransform dragGhostRect;
+
+    /// <summary>正在拖拽中</summary>
+    private bool dragging;
+
+    /// <summary>是否任意一个遗物格子正在被拖拽（拖拽中不弹描述）</summary>
+    public static bool IsAnyDragging { get; private set; }
+
+    /// <summary>这是「拖拽的松手」而不是「点击」，<see cref="RelicOnClick"/> 要跳过</summary>
+    private bool suppressClick;
+
+    /// <summary>拖拽开始时名字的原色，松手后还原</summary>
+    private Color nameColorBeforeDrag;
+
+    /// <summary>拖拽时格子名字的不透明度</summary>
+    private const float DragSourceNameAlpha = 0.3f;
+
+    public void OnBeginDrag(PointerEventData eventData)
+    {
+        if (relic == null) return;
+        if (RelicButton == null || !RelicButton.IsInteractable()) return;
+
+        dragging = true;
+        IsAnyDragging = true;
+        suppressClick = true;
+
+        HideTooltip();
+
+        ResolveCanvas();
+        CreateGhost();
+        UpdateGhostPosition(eventData.position);
+
+        //原格子里的名字变淡，表示「已经被拿起来了」
+        nameColorBeforeDrag = Name.color;
+        Name.color = new Color(Name.color.r, Name.color.g, Name.color.b, DragSourceNameAlpha);
+    }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (!dragging) return;
+
+        UpdateGhostPosition(eventData.position);
+    }
+
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        if (!dragging) return;
+
+        RelicUIControl target = FindSlotUnder(eventData.position);
+
+        EndDragVisuals();
+
+        //拖拽的松手不要再触发「点击回收」
+        suppressClick = false;
+
+        if (target == null || target == this) return;
+
+        MainPlaying.Instance?.MoveRelic(index, target.index);
+    }
+
+    /// <summary>按屏幕坐标找出指针下面的遗物格子（跳过隐藏格子）</summary>
+    private static RelicUIControl FindSlotUnder(Vector2 screenPosition)
+    {
+        MainPlaying mp = MainPlaying.Instance;
+        if (mp == null || mp.RelicUIs == null) return null;
+
+        int capacity = mp.relicSlotCapacity;
+
+        for (int i = 0; i < mp.RelicUIs.Count && i < capacity; i++)
+        {
+            RelicUIControl ui = mp.RelicUIs[i];
+            if (ui == null || !ui.isActiveAndEnabled) continue;
+
+            RectTransform rt = (RectTransform)ui.transform;
+            Camera eventCamera = ui.ResolveCanvas() != null && ui.canvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? ui.canvas.worldCamera
+                : null;
+
+            if (RectTransformUtility.RectangleContainsScreenPoint(rt, screenPosition, eventCamera))
+            {
+                return ui;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>清掉残影、还原名字颜色</summary>
+    private void EndDragVisuals()
+    {
+        if (dragGhost != null) Destroy(dragGhost);
+        dragGhost = null;
+        dragGhostRect = null;
+
+        if (!dragging) return;
+
+        dragging = false;
+        IsAnyDragging = false;
+
+        if (Name != null) Name.color = nameColorBeforeDrag;
+    }
+
+    /// <summary>惰性取所在 Canvas（隐藏的格子在 Start 之前可能还没赋值）</summary>
+    private Canvas ResolveCanvas()
+    {
+        if (canvas == null) canvas = GetComponentInParent<Canvas>();
+        return canvas;
+    }
+
+    /// <summary>拖拽开始时造一个跟着鼠标走的半透明残影（铺满整屏的最上层）</summary>
+    private void CreateGhost()
+    {
+        Canvas rootCanvas = canvas != null ? canvas.rootCanvas : null;
+        if (rootCanvas == null) return;
+
+        dragGhost = new GameObject("RelicDragGhost",
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
+
+        dragGhostRect = (RectTransform)dragGhost.transform;
+        dragGhostRect.SetParent(rootCanvas.transform, false);
+        dragGhostRect.anchorMin = new Vector2(0.5f, 0.5f);
+        dragGhostRect.anchorMax = new Vector2(0.5f, 0.5f);
+        dragGhostRect.pivot = new Vector2(0.5f, 0.5f);
+        dragGhostRect.sizeDelta = ((RectTransform)transform).rect.size;
+        dragGhostRect.localScale = Vector3.one;
+        dragGhostRect.SetAsLastSibling();
+
+        CanvasGroup group = dragGhost.GetComponent<CanvasGroup>();
+        group.alpha = 0.9f;
+        group.blocksRaycasts = false;
+        group.interactable = false;
+
+        //底板：照抄格子的半透明白底
+        Image bg = dragGhost.GetComponent<Image>();
+        bg.raycastTarget = false;
+
+        Image cellImage = GetComponent<Image>();
+        if (cellImage != null)
+        {
+            bg.sprite = cellImage.sprite;
+            bg.type = cellImage.type;
+            bg.color = new Color(cellImage.color.r, cellImage.color.g, cellImage.color.b, 0.7f);
+        }
+        else
+        {
+            bg.color = new Color(1f, 1f, 1f, 0.6f);
+        }
+
+        //文字：照抄格子里的名字
+        GameObject textObj = new GameObject("Name",
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+
+        RectTransform textRt = (RectTransform)textObj.transform;
+        textRt.SetParent(dragGhost.transform, false);
+        textRt.anchorMin = Vector2.zero;
+        textRt.anchorMax = Vector2.one;
+        textRt.offsetMin = Vector2.zero;
+        textRt.offsetMax = Vector2.zero;
+
+        Text text = textObj.GetComponent<Text>();
+        text.font = Name.font;
+        text.fontSize = Name.fontSize;
+        text.fontStyle = Name.fontStyle;
+        text.alignment = Name.alignment;
+        text.horizontalOverflow = Name.horizontalOverflow;
+        text.verticalOverflow = Name.verticalOverflow;
+        text.color = Name.color;
+        text.raycastTarget = false;
+        text.text = Name.text;
+    }
+
+    /// <summary>把残影挪到光标处</summary>
+    private void UpdateGhostPosition(Vector2 screenPosition)
+    {
+        if (dragGhostRect == null) return;
+        if (canvas == null) return;
+
+        Canvas rootCanvas = canvas.rootCanvas;
+        RectTransform area = (RectTransform)rootCanvas.transform;
+
+        Camera eventCamera = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+            ? null
+            : rootCanvas.worldCamera;
+
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                area, screenPosition, eventCamera, out Vector2 localPoint))
+        {
+            dragGhostRect.anchoredPosition = localPoint;
+        }
     }
 
     /// <summary>水飘字颜色（和植物被浇水时一致）</summary>

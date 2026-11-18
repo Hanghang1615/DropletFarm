@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 吸金磁：绿色品质，价格15<br/>
-/// <b>蘑菇类植物每成熟 3 次获得 3 金币</b><br/>
+/// <b>蘑菇类植物每成熟 3 次获得 5 金币</b><br/>
 /// <br/>
 /// 细节：<br/>
 /// - **全场累计**：所有蘑菇的成熟次数合起来算，凑满 3 次就发一次（余数留到下一次）。<br/>
@@ -16,7 +16,7 @@ public class CoinMagnetRelic : Relic
     private const int MaturesPerTrigger = 3;
 
     /// <summary>每次达标发放的金币数</summary>
-    private const int CoinPerTrigger = 3;
+    private const int CoinPerTrigger = 5;
 
     /// <summary>全场累计的蘑菇成熟次数（余数保留到下一次）</summary>
     private int matureCounter;

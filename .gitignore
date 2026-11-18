@@ -63,6 +63,7 @@ crashlytics-build.properties
 
 # ---------- 开发期临时输出 ----------
 /relic_test_result.txt
+/push_log.txt
 *.apk
 *.aab
 *.unitypackage

@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 出生证明：蓝色品质，价格30，唯一<br/>
-/// <b>场上出现一株草类植物时，它周围 8 格（不含自己）的植物各生长 1 次</b><br/>
+/// 出生证明：金色品质，价格50，唯一<br/>
+/// <b>场上出现一株草类植物时，其他植物各生长 1 次</b><br/>
 /// <br/>
-/// 与「孕生草」的区别：孕生草是植物本身、只影响草类；本遗物是全场生效、影响 8 格里**所有**植物。<br/>
+/// 与「孕生草」的区别：孕生草是植物本身、只影响草类；本遗物是全场生效、影响**全场所有**其它植物。<br/>
 /// <br/>
 /// 细节：<br/>
 /// - 「出现」= <see cref="PlantPlantedEventArgs"/>（新买种下、灾难变形、野草繁殖等）。<br/>
@@ -28,13 +28,13 @@ public class BirthCertificateRelic : Relic
     /// <summary>当前连锁深度</summary>
     private int depth;
 
-    public BirthCertificateRelic() : base(RelicType.BirthCertificate, "出生证明", 30, Rarity.Blue, isUnique: true)
+    public BirthCertificateRelic() : base(RelicType.BirthCertificate, "出生证明", 50, Rarity.Golden, isUnique: true)
     {
 
     }
 
     public override string Description =>
-        $"场上出现一株草类植物时，其周围8格（不含自己）的植物各生长{GrowTimes}次。";
+        $"场上出现1株草类植物时，其他植物各生长{GrowTimes}次。";
 
     public override void Activate()
     {
@@ -61,18 +61,21 @@ public class BirthCertificateRelic : Relic
         depth++;
         try
         {
-            //先快照（Get8Neighbors 返回的是新 List，但元素可能在下一次生长里死掉）
-            List<Plant> neighbors = planted.Get8Neighbors();
-            if (neighbors == null || neighbors.Count == 0) return;
-
+            //先快照全场植物（生长会连锁成熟/死亡/生成新植物，不能边遍历网格边改）
             List<Plant> targets = new();
-            for (int i = 0; i < neighbors.Count; i++)
-            {
-                Plant p = neighbors[i];
-                if (p == null || p.UI == null) continue;
-                if (p == planted) continue;   //不含刚出现的草自己
+            var mp = MainPlaying.Instance;
+            if (mp == null || mp.plants == null) return;
 
-                targets.Add(p);
+            for (int y = 0; y < mp.size; y++)
+            {
+                for (int x = 0; x < mp.size; x++)
+                {
+                    Plant p = mp.plants[y][x];
+                    if (p == null || p.UI == null) continue;
+                    if (p == planted) continue;   //不含刚出现的草自己
+
+                    targets.Add(p);
+                }
             }
 
             foreach (Plant p in targets)

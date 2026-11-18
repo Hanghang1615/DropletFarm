@@ -9,7 +9,7 @@ public class WildGrassPlant : Plant
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时获得{coin}金币，周围8格随机空地生成一株野草，其获取金币值有60%概率比母体多1";
+    public override string Description => $"成熟时获得{coin}金币，周围8格随机空地生成1株野草，其金币值有60%概率比母体多1";
 
     public override void Maturing()
     {

@@ -6,7 +6,7 @@ public class Plague_Disaster : DisasterBase
     public override DisasterType type => DisasterType.Plague;
 
     public override string DisasterName => "瘟疫";
-    public override string Description => "立即随机死亡2个非白色植物";
+    public override string Description => "立即随机死亡2株植物";
     public override bool IsInstant => true;
 
     public override int RemainDays { get; set; } = 0;
@@ -29,8 +29,8 @@ public class Plague_Disaster : DisasterBase
             {
                 Plant p = mp.plants[y][x];
 
-                //只跳过白色品质（玉米/杂草/孢子）
-                if (p != null && p.rarity != Rarity.White)
+                //白色植物也可以被选中（用户指定）；塑料植物的免死在 RemovePlant 里照常生效
+                if (p != null && p.UI != null)
                 {
                     validPlants.Add(p);
                 }

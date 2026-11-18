@@ -24,7 +24,7 @@ public class SpringOrchidPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{coin}金币，自身获得{SelfNutrientLayers}层滋养，场上随机1个其他植物获得{OtherNutrientLayers}层滋养。";
+        $"成熟时获得{coin}金币，自身获得{SelfNutrientLayers}层滋养，场上随机1株其他植物获得{OtherNutrientLayers}层滋养。";
 
     public override void Maturing()
     {

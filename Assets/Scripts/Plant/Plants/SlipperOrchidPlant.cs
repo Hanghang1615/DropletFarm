@@ -8,7 +8,7 @@ using UnityEngine;
 /// 细节：<br/>
 /// - 只挑<b>兰类</b>（带 <see cref="SpecialName.Orchid"/> 标签），且排除自己。<br/>
 /// - 场上没有其他兰类时不产生任何效果（自己的娇贵由别的兜兰来给）。<br/>
-/// - 娇贵是「非滋养浇水时 75% 掉 1 层」的累赘，本身没有数值效果。
+/// - 娇贵是「普通浇水 75% / 滋养浇水 10% 掉 1 层」的累赘，本身没有数值效果。
 /// </summary>
 public class SlipperOrchidPlant : Plant
 {

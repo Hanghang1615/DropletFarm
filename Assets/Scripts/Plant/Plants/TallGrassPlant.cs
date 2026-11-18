@@ -10,7 +10,7 @@ public class TallGrassPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{coin}金币，额外获得等同于场上草类植物总数的金币（含自己，当前额外+{CountFieldGrass()}¥）。";
+        $"成熟时获得{coin}金币，额外获得等同于场上草类植物总数的金币（含自己，当前额外+{CountFieldGrass()}金币）。";
 
     public override void Maturing()
     {

@@ -4,19 +4,19 @@ using UnityEngine;
 
 /// <summary>
 /// 丛菇：蘑菇类，价格4，成长值3，金币值2<br/>
-/// <b>成熟时，场上随机 3 个植物各生长 1 次</b>（含自己；不足 3 株时有多少浇多少）
+/// <b>成熟时，场上随机 2 个植物各生长 1 次</b>（含自己；不足 2 株时有多少浇多少）
 /// </summary>
 public class ClusterShroomPlant : Plant
 {
     /// <summary>每次成熟让几个植物生长</summary>
-    private const int GrowCount = 3;
+    private const int GrowCount = 2;
 
-    public ClusterShroomPlant() : base(name: "丛菇", PlantType.ClusterShroom, growthTime: 3, coin: 2, price: 4)
+    public ClusterShroomPlant() : base(name: "丛菇", PlantType.ClusterShroom, growthTime: 3, coin: 3, price: 4)
     {
         SpecialNames.Add(SpecialName.Mushroom);
     }
 
-    public override string Description => $"成熟时获得{coin}金币，场上随机{GrowCount}个植物生长1次。";
+    public override string Description => $"成熟时获得{coin}金币，场上随机{GrowCount}株植物生长1次。";
 
     public override void Maturing()
     {

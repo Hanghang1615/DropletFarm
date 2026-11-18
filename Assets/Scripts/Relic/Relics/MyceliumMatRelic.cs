@@ -26,7 +26,7 @@ public class MyceliumMatRelic : Relic
 
     }
 
-    public override string Description => $"植物生长时，若是蘑菇浇水，其上下左右4格随机1株蘑菇类植物有{TriggerChance * 100f:F0}%概率生长1次。";
+    public override string Description => $"植物生长时，若是蘑菇浇水，其四周随机1株蘑菇类植物有{TriggerChance * 100f:F0}%概率生长1次。";
 
     public override void Activate()
     {

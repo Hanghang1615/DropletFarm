@@ -20,7 +20,7 @@ public class HappyFlowerRelic : Relic
     /// <summary>
     /// 每次加成增加的金币值
     /// </summary>
-    private const int CoinBonus = 1;
+    private const int CoinBonus = 2;
 
     /// <summary>
     /// 今天已经吃过加成的花（每株每天只给一次）
@@ -32,7 +32,7 @@ public class HappyFlowerRelic : Relic
 
     }
 
-    public override string Description => $"每株花类植物每天第一次成长时，其获取的金币值加{CoinBonus}。";
+    public override string Description => $"每株花类植物每天第一次成长时，其金币值永久+{CoinBonus}。";
 
     public override void Activate()
     {

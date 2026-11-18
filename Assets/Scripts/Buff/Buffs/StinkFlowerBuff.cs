@@ -34,5 +34,5 @@ public class StinkFlowerBuff : Buff
     }
 
     public override string GetPanelText(int totalLayers)
-        => $"臭臭花效果({totalLayers})：生长值减少{totalLayers}；获取金币数减少{totalLayers}";
+        => $"臭臭花效果({totalLayers})：成长值-{totalLayers}；金币值-{totalLayers}";
 }

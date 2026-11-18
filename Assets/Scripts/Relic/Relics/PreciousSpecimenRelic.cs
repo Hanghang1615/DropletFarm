@@ -19,7 +19,7 @@ public class PreciousSpecimenRelic : Relic
     }
 
     public override string Description =>
-        $"植物每有{PreciousSpecimenGainBuff.DelicatePerCoin}层娇贵，获取金币数+1。";
+        $"植物每有{PreciousSpecimenGainBuff.DelicatePerCoin}层娇贵，金币值+1。";
 
     public override void Activate()
     {

@@ -35,7 +35,7 @@ public class SuperFlowerFertilizerRelic : Relic
 
     }
 
-    public override string Description => $"所有花类植物生长值-{GrowthReduce}（最低为1）。";
+    public override string Description => $"所有花类植物成长值-{GrowthReduce}（最低为1）。";
 
     public override void Activate()
     {

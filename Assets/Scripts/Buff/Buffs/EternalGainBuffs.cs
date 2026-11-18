@@ -24,14 +24,14 @@ public abstract class EternalGainBuff : AuraBuff
         {
             //成长值越低越容易成熟，所以「减少」是好事
             effect = growthDeltaPerLayer < 0
-                ? $"生长值减少{totalLayers * -growthDeltaPerLayer}"
-                : $"生长值增加{totalLayers * growthDeltaPerLayer}";
+                ? $"成长值-{totalLayers * -growthDeltaPerLayer}"
+                : $"成长值+{totalLayers * growthDeltaPerLayer}";
         }
 
         if (coinDeltaPerLayer != 0)
         {
             if (effect.Length > 0) effect += "；";
-            effect += $"获取金币数增加{totalLayers * coinDeltaPerLayer}";
+            effect += $"金币值+{totalLayers * coinDeltaPerLayer}";
         }
 
         return $"{GainName}({totalLayers})：{effect}";
@@ -67,7 +67,7 @@ public class StepFlowerGainBuff : EternalGainBuff
 {
     protected override string GainName => "节节花成长";
     protected override int growthDeltaPerLayer => 1;
-    protected override int coinDeltaPerLayer => 2;
+    protected override int coinDeltaPerLayer => 3;
 }
 
 /// <summary>风滚草成长：获取金币数 +1</summary>
@@ -75,7 +75,7 @@ public class TumbleweedGainBuff : EternalGainBuff
 {
     protected override string GainName => "风滚草成长";
     protected override int growthDeltaPerLayer => 0;
-    protected override int coinDeltaPerLayer => 1;
+    protected override int coinDeltaPerLayer => 2;
 }
 
 /// <summary>火焰花吞噬：获取金币数 +1（层数 = 烧毁植物当时的金币值）</summary>
@@ -87,8 +87,8 @@ public class FlameFlowerConsumeBuff : EternalGainBuff
 }
 
 /// <summary>
-/// 盼金莲增益：获取金币数 +1（层数 = 目标当前金币值 → 效果就是翻倍）<br/>
-/// 例：目标当前 7 金币 → 加 7 层 → 总值变成 14。
+/// 盼金莲增益：获取金币数 +1（层数 = 目标当前金币值 ×2 → 效果就是 ×3）<br/>
+/// 例：目标当前 7 金币 → 加 14 层 → 总值变成 21。
 /// </summary>
 public class GoldenLotusGainBuff : EternalGainBuff
 {

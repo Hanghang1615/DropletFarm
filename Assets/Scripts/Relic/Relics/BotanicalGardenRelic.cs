@@ -11,7 +11,7 @@ public class BotanicalGardenRelic : Relic
 
     }
 
-    public override string Description => "每天开始时，场上每有一个植物就获得1金币。";
+    public override string Description => "每天开始时，场上每有1株植物就获得2金币。";
 
     public override void Activate()
     {
@@ -29,8 +29,8 @@ public class BotanicalGardenRelic : Relic
         int plantCount = mp.GetPlantCount();
         if (plantCount <= 0) return;
 
-        mp.coin += plantCount;
-        SummonCoinNumber(plantCount);   //格子左侧飘金币
+        mp.coin += plantCount*2;
+        SummonCoinNumber(plantCount*2);   //格子左侧飘金币
         mp.UpdateUIs();
     }
 }

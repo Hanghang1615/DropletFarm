@@ -10,7 +10,7 @@ using UnityEngine;
 /// - 「金色植物」= 所有 `rarity == Rarity.Golden` 的植物类型（幽灵甜莓、伞菇、雨菇、火焰花、金银花、
 ///   死亡草、吸魂草、蛋黄果、龙宫果等）。<br/>
 /// - 走 <see cref="MainPlaying.PlantAt"/> 种下，会发布「种下」事件 →
-///   黄金草 / 金针菇 / 茁壮成长 / 出生证明 等遗物都会正常响应。<br/>
+///   黄金草 / 金针菇 / 出生证明 等遗物都会正常响应。<br/>
 /// - 真正生效放在 <see cref="Deactivate"/>（`MainPlaying.SellRelic` 会在清格子**之前**调它）。<br/>
 /// - <b>回收不返还金币</b>（用户 2026-11-01 要求），收益只有金色植物本身。
 /// </summary>

@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 小蜜蜂：绿色品质，价格15，唯一<br/>
-/// <b>每天开始时，场上每有一株花类植物，获得 2 金币</b><br/>
+/// <b>每天开始时，场上每有一株花类植物，获得 3 金币</b><br/>
 /// <br/>
 /// - 直接给钱包发钱，走 <see cref="Relic.SummonCoinNumber"/> → 自动累计到 `totalCoinGained`，
 ///   描述末尾会自动显示「（已累计+X¥）」。<br/>
@@ -15,7 +15,7 @@ public class LittleBeeRelic : Relic
     /// <summary>
     /// 每株花类植物提供的金币
     /// </summary>
-    private const int CoinPerFlower = 2;
+    private const int CoinPerFlower = 3;
 
     public LittleBeeRelic() : base(RelicType.LittleBee, "小蜜蜂", 15, Rarity.Green, isUnique: true)
     {
@@ -23,7 +23,7 @@ public class LittleBeeRelic : Relic
     }
 
     public override string Description =>
-        $"每天开始时，场上每有一株花类植物获得{CoinPerFlower}金币。";
+        $"每天开始时，场上每有1株花类植物获得{CoinPerFlower}金币。";
 
     public override void Activate()
     {

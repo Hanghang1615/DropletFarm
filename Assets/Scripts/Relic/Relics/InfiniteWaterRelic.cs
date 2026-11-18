@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// 无限水：蓝色品质，价格30，唯一<br/>
-/// 每天开始时失去5滴水，手动给植物浇水时有65%概率获得1滴水
+/// 无限水：金色品质，价格50，唯一<br/>
+/// 每天开始时失去5滴水，手动给植物浇水时有66%概率获得1滴水
 /// </summary>
 public class InfiniteWaterRelic : Relic
 {
@@ -14,9 +14,9 @@ public class InfiniteWaterRelic : Relic
     /// <summary>
     /// 手动浇水时获得1滴水的概率
     /// </summary>
-    private const float GainChance = 0.6f;
+    private const float GainChance = 0.66f;
 
-    public InfiniteWaterRelic() : base(RelicType.InfiniteWater, "无限水", 30, Rarity.Blue, isUnique: true)
+    public InfiniteWaterRelic() : base(RelicType.InfiniteWater, "无限水", 50, Rarity.Golden, isUnique: true)
     {
 
     }

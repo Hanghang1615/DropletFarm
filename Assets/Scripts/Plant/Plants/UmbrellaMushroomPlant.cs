@@ -9,7 +9,7 @@ public class UmbrellaMushroomPlant : Plant
         SpecialNames.Add(SpecialName.Mushroom);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。玩家浇水时自身不生长，使上下左右植物各生长一次。";
+    public override string Description => $"成熟时获得{coin}金币。玩家浇水时自身不生长，使四周植物各生长1次。";
 
     public override bool WaterOnce(WaterSource waterFrom = default, object source = null)
     {

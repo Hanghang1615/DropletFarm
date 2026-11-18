@@ -10,7 +10,7 @@ public class MysteriousGrassPlant : Plant
         SpecialNames.Add(SpecialName.Grass);
     }
 
-    public override string Description => $"成熟时死亡并变为随机的其他草类植物。";
+    public override string Description => "成熟时死亡并变为随机的其他非白色草类植物。";
 
     public override void Maturing()
     {
@@ -30,7 +30,8 @@ public class MysteriousGrassPlant : Plant
         PlantMaturingEventArgs e = new() { plant = this };
         MainPlaying.Instance.eventAggregator.Publish(ref e);
 
-        //动态拿到所有草类，排除自己
+        //动态拿到所有草类，排除自己和白色草（杂草 / 幽灵草）
+        //⚠ 变白色草等于白变一次，强度上完全是负面体验，2026-11-17 按用户要求排除
         List<PlantType> allGrassTypes = System.Enum.GetValues(typeof(PlantType))
             .Cast<PlantType>()
             .Where(type =>
@@ -38,7 +39,8 @@ public class MysteriousGrassPlant : Plant
                 Plant temp = PlantFactory.Instance.GetPlant(type);
                 bool isGrass = temp.SpecialNames.Contains(SpecialName.Grass);
                 bool isSelf = type == PlantType.MysteriousGrass;
-                return isGrass && !isSelf;
+                bool isWhite = temp.rarity == Rarity.White;
+                return isGrass && !isSelf && !isWhite;
             })
             .ToList();
 

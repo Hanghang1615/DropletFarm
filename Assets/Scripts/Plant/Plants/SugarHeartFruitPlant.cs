@@ -13,7 +13,7 @@ public class SugarHeartFruitPlant : Plant
         SpecialNames.Add(SpecialName.Fruit);
     }
 
-    public override string Description => $"成熟时获得{coin}金币。场上其他果类植物成熟时，自己生长一次（糖心果除外）。";
+    public override string Description => $"成熟时获得{coin}金币。场上其他果类植物成熟时，自己生长1次（糖心果除外）。";
 
     public override void Summon()
     {

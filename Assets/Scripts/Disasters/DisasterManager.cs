@@ -46,6 +46,9 @@ public class DisasterManager
             new Plasticize_Disaster(),//塑料化
             new Overcrowding_Disaster(),//合理密植
             new Rumor_Disaster(),//谣言
+            new Curse_Disaster(),//魔咒
+            new Theft_Disaster(),//盗窃
+            new Virus_Disaster(),//病毒
 
         };
     }

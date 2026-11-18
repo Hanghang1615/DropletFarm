@@ -17,7 +17,7 @@ public class TigerHeadOrchidPlant : Plant
     }
 
     public override string Description =>
-        $"成熟时获得{coin}金币，获取金币数增加自身娇贵层数。";
+        $"成熟时获得{coin}金币，金币值永久+自身当前娇贵层数。";
 
     public override void Maturing()
     {

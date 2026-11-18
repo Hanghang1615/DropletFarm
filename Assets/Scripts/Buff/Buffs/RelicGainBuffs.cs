@@ -21,14 +21,14 @@ public abstract class RelicGainBuff : AuraBuff
         {
             //成长值越低越容易成熟，所以「减少」是好事
             effect = growthDeltaPerLayer < 0
-                ? $"生长值减少{totalLayers * -growthDeltaPerLayer}"
-                : $"生长值增加{totalLayers * growthDeltaPerLayer}";
+                ? $"成长值-{totalLayers * -growthDeltaPerLayer}"
+                : $"成长值+{totalLayers * growthDeltaPerLayer}";
         }
 
         if (coinDeltaPerLayer != 0)
         {
             if (effect.Length > 0) effect += "；";
-            effect += $"获取金币数增加{totalLayers * coinDeltaPerLayer}";
+            effect += $"金币值+{totalLayers * coinDeltaPerLayer}";
         }
 
         return $"{RelicName}增益({totalLayers})：{effect}";
@@ -87,14 +87,6 @@ public class HappyFlowerGainBuff : RelicGainBuff
 public class SuperiorFruitGainBuff : RelicGainBuff
 {
     protected override string RelicName => "优良果实";
-    protected override int growthDeltaPerLayer => 0;
-    protected override int coinDeltaPerLayer => 1;
-}
-
-/// <summary>茁壮成长增益：草类植物获取金币数 +N（N = 累计触发次数）</summary>
-public class ThrivingGrowthGainBuff : RelicGainBuff
-{
-    protected override string RelicName => "茁壮成长";
     protected override int growthDeltaPerLayer => 0;
     protected override int coinDeltaPerLayer => 1;
 }

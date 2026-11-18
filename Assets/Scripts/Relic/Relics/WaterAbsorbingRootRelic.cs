@@ -1,22 +1,22 @@
 using UnityEngine;
 
 /// <summary>
-/// 吸水草根：金色品质，价格50<br/>
-/// 每天开始时，场上每有3个草类植物就获得1滴水
+/// 吸水草根：蓝色品质，价格30，唯一<br/>
+/// 每天开始时，场上每有4个草类植物就获得1滴水
 /// </summary>
 public class WaterAbsorbingRootRelic : Relic
 {
     /// <summary>
     /// 每多少株草类植物换1滴水
     /// </summary>
-    private const int GrassPerWater = 3;
+    private const int GrassPerWater = 4;
 
-    public WaterAbsorbingRootRelic() : base(RelicType.WaterAbsorbingRoot, "吸水草根", 50, Rarity.Golden, isUnique: true)
+    public WaterAbsorbingRootRelic() : base(RelicType.WaterAbsorbingRoot, "吸水草根", 30, Rarity.Blue, isUnique: true)
     {
 
     }
 
-    public override string Description => $"每天开始时，场上每有{GrassPerWater}个草类植物就获得1滴水。";
+    public override string Description => $"每天开始时，场上每有{GrassPerWater}株草类植物就获得1滴水。";
 
     public override void Activate()
     {
